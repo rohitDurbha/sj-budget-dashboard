@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>San José Budget Intelligence</title>
+<meta name="description" content="Interactive analysis of City of San José employee compensation spending — the largest line item in the city's operating budget.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ── Design tokens ─────────────────────────────────────────────────────── */
+:root {
+  --bg:         #f9f9f9;
+  --surface:    #ffffff;
+  --surface2:   #f3f4f6;
+  --border:     #e5e7eb;
+  --text:       #111827;
+  --text2:      #374151;
+  --text3:      #6b7280;
+  --text4:      #9ca3af;
+  --accent:     #16a34a;   /* money green */
+  --accent2:    #dcfce7;
+  --warn:       #d97706;
+  --warn2:      #fef3c7;
+  --danger:     #dc2626;
+  --danger2:    #fee2e2;
+  --info:       #2563eb;
+  --info2:      #dbeafe;
+  --purple:     #7c3aed;
+  --purple2:    #ede9fe;
+  --radius:     10px;
+  --shadow:     0 1px 4px rgba(0,0,0,0.07);
+  --chart-grid: rgba(0,0,0,0.06);
+}
+[data-theme="dark"] {
+  --bg:         #0a0a0a;
+  --surface:    #141414;
+  --surface2:   #1f1f1f;
+  --border:     #2a2a2a;
+  --text:       #f5f5f5;
+  --text2:      #d1d5db;
+  --text3:      #9ca3af;
+  --text4:      #6b7280;
+  --accent:     #22c55e;
+  --accent2:    #052e16;
+  --warn:       #f59e0b;
+  --warn2:      #1c1200;
+  --danger:     #ef4444;
+  --danger2:    #2d0000;
+  --info:       #60a5fa;
+  --info2:      #071833;
+  --purple:     #a78bfa;
+  --purple2:    #150c33;
+  --chart-grid: rgba(255,255,255,0.06);
+}
+
+/* ── Reset & base ──────────────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px;scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;transition:background .2s,color .2s}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);font-size:.85rem}
+th{font-weight:600;color:var(--text3);font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;background:var(--surface2)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+
+/* ── Layout ────────────────────────────────────────────────────────────── */
+.wrapper{max-width:1280px;margin:0 auto;padding:0 20px}
+
+/* ── Header ────────────────────────────────────────────────────────────── */
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 0;position:sticky;top:0;z-index:100}
+.hdr-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hdr-brand{display:flex;align-items:center;gap:10px}
+.hdr-logo{width:34px;height:34px;background:var(--accent);border-radius:8px;display:grid;place-items:center;font-size:1.1rem;flex-shrink:0}
+.hdr-title{font-size:1.05rem;font-weight:700;color:var(--text);letter-spacing:-.02em}
+.hdr-sub{font-size:.72rem;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:1px}
+.hdr-actions{display:flex;align-items:center;gap:10px}
+.btn-toggle{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:.8rem;color:var(--text3);font-family:inherit;transition:all .15s}
+.btn-toggle:hover{background:var(--border)}
+.badge-updated{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--text4);background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:3px 8px}
+
+/* ── Tabs ──────────────────────────────────────────────────────────────── */
+.tabs-wrap{background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tabs{display:flex;white-space:nowrap;padding:0 20px}
+.tab{padding:12px 18px;font-size:.85rem;font-weight:500;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;user-select:none}
+.tab:hover{color:var(--text);background:var(--surface2)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+
+/* ── Main content ──────────────────────────────────────────────────────── */
+.main{padding:28px 0 60px}
+.section{display:none}
+.section.active{display:block}
+
+/* ── Stat cards ────────────────────────────────────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden}
+.stat::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%}
+.stat.green::before{background:var(--accent)}
+.stat.amber::before{background:var(--warn)}
+.stat.red::before{background:var(--danger)}
+.stat.blue::before{background:var(--info)}
+.stat.purple::before{background:var(--purple)}
+.stat-label{font-family:'JetBrains Mono',monospace;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:5px}
+.stat-value{font-size:1.55rem;font-weight:800;color:var(--text);letter-spacing:-.03em;line-height:1}
+.stat-sub{font-size:.72rem;color:var(--text4);margin-top:4px;font-family:'JetBrains Mono',monospace}
+.stat-trend{font-size:.72rem;margin-top:4px}
+.stat-trend.up{color:var(--danger)}
+.stat-trend.down{color:var(--accent)}
+
+/* ── Chart cards ───────────────────────────────────────────────────────── */
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.charts.thirds{grid-template-columns:repeat(3,1fr)}
+.charts.full{grid-template-columns:1fr}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.chart-title{font-size:.9rem;font-weight:600;color:var(--text);margin-bottom:2px}
+.chart-sub{font-size:.72rem;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:14px}
+.chart-wrap{position:relative}
+.chart-wrap canvas{max-height:300px}
+
+/* ── Insight boxes ─────────────────────────────────────────────────────── */
+.insights{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.insight{border-radius:8px;padding:12px 14px;font-size:.8rem;line-height:1.6;color:var(--text2)}
+.insight.find{background:var(--accent2);border:1px solid var(--accent)}
+.insight.warn{background:var(--warn2);border:1px solid var(--warn)}
+.insight.info{background:var(--info2);border:1px solid var(--info)}
+
+/* ── Filter row ────────────────────────────────────────────────────────── */
+.filters{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.filter-label{font-family:'JetBrains Mono',monospace;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text3)}
+select,input[type=range]{font-family:inherit;font-size:.82rem;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--text);padding:5px 8px;cursor:pointer}
+select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-offset:1px}
+.filter-group{display:flex;align-items:center;gap:6px}
+
+/* ── Table ─────────────────────────────────────────────────────────────── */
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:auto;margin-top:16px}
+.tbl-title{padding:14px 18px 0;font-size:.9rem;font-weight:600;color:var(--text)}
+.tbl-sub{padding:0 18px 12px;font-size:.72rem;color:var(--text3);font-family:'JetBrains Mono',monospace}
+
+/* ── Source footer ─────────────────────────────────────────────────────── */
+.source-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 22px;margin-top:28px}
+.source-title{font-size:.9rem;font-weight:600;color:var(--text);margin-bottom:12px}
+.source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.source-item .source-cat{font-family:'JetBrains Mono',monospace;font-size:.65rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:4px}
+.source-item a{font-size:.78rem;color:var(--accent)}
+.source-item .source-note{font-size:.7rem;color:var(--text4);margin-top:3px}
+.source-footer{margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:.72rem;color:var(--text4);font-family:'JetBrains Mono',monospace}
+
+/* ── Loading / error ───────────────────────────────────────────────────── */
+#loading{display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;gap:12px;color:var(--text3)}
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#error-banner{display:none;background:var(--danger2);border:1px solid var(--danger);border-radius:var(--radius);padding:14px 18px;margin-bottom:20px;color:var(--danger);font-size:.85rem}
+
+/* ── Section header ────────────────────────────────────────────────────── */
+.sec-title{font-size:1.15rem;font-weight:700;color:var(--text);letter-spacing:-.02em;margin-bottom:2px}
+.sec-sub{font-size:.78rem;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:18px}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+@media(max-width:700px){
+  .charts,.charts.thirds{grid-template-columns:1fr}
+  .insights{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .tab{padding:10px 12px;font-size:.8rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────── -->
+<header class="hdr">
+  <div class="wrapper hdr-inner">
+    <div class="hdr-brand">
+      <div class="hdr-logo">💰</div>
+      <div>
+        <div class="hdr-title">San José Budget Intelligence</div>
+        <div class="hdr-sub">Employee Compensation · 2018–2024 · data.sanjoseca.gov</div>
+      </div>
+    </div>
+    <div class="hdr-actions">
+      <span class="badge-updated" id="badge-updated">Loading…</span>
+      <button class="btn-toggle" id="theme-btn" onclick="toggleTheme()">🌙 Dark</button>
+    </div>
+  </div>
+</header>
+
+<!-- ── Tabs ───────────────────────────────────────────────────────────── -->
+<div class="tabs-wrap">
+  <div class="wrapper">
+    <nav class="tabs" id="tabs">
+      <div class="tab active" data-section="overview">Budget Overview</div>
+      <div class="tab" data-section="depts">Departments</div>
+      <div class="tab" data-section="overtime">Overtime &amp; Waste</div>
+      <div class="tab" data-section="trends">Year-over-Year</div>
+      <div class="tab" data-section="earners">Top Earners</div>
+    </nav>
+  </div>
+</div>
+
+<!-- ── Main ───────────────────────────────────────────────────────────── -->
+<main class="main">
+  <div class="wrapper">
+
+    <div id="loading">
+      <div class="spinner"></div>
+      <span>Loading compensation data…</span>
+    </div>
+
+    <div id="error-banner"></div>
+
+    <!-- ── Overview ─────────────────────────────────────────────────── -->
+    <section class="section" id="sec-overview">
+
+      <!-- Filters -->
+      <div class="filters">
+        <span class="filter-label">Year</span>
+        <div class="filter-group">
+          <select id="yr-select"></select>
+        </div>
+      </div>
+
+      <div class="sec-title">City Compensation Spending Overview</div>
+      <div class="sec-sub" id="ov-sub">Employee compensation is typically 75–80% of the City operating budget</div>
+
+      <div class="stats" id="ov-stats"></div>
+
+      <div class="charts">
+        <div class="chart-card">
+          <div class="chart-title">Spending Composition</div>
+          <div class="chart-sub">Where every dollar goes</div>
+          <div class="chart-wrap"><canvas id="ch-composition"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Cash vs Benefits Split</div>
+          <div class="chart-sub">Share of total compensation cost</div>
+          <div class="chart-wrap"><canvas id="ch-cashbene"></canvas></div>
+        </div>
+      </div>
+
+      <div class="charts full">
+        <div class="chart-card">
+          <div class="chart-title">Top 10 Departments by Total Spending</div>
+          <div class="chart-sub" id="ov-dept-sub">Cash compensation + benefits</div>
+          <div class="chart-wrap"><canvas id="ch-top-depts"></canvas></div>
+        </div>
+      </div>
+
+      <div class="insights" id="ov-insights"></div>
+    </section>
+
+    <!-- ── Departments ───────────────────────────────────────────────── -->
+    <section class="section" id="sec-depts">
+      <div class="filters">
+        <span class="filter-label">Year</span>
+        <select id="dept-yr-select"></select>
+        <span class="filter-label" style="margin-left:10px">Sort by</span>
+        <select id="dept-sort">
+          <option value="total_spend">Total Spend</option>
+          <option value="total_ot">Overtime</option>
+          <option value="ot_rate">OT Rate</option>
+          <option value="avg_comp">Avg Compensation</option>
+          <option value="headcount">Headcount</option>
+        </select>
+      </div>
+
+      <div class="sec-title">Department-Level Spending Analysis</div>
+      <div class="sec-sub">Compare spending, headcount, and cost-per-employee across departments</div>
+
+      <div class="stats" id="dept-stats"></div>
+
+      <div class="charts">
+        <div class="chart-card">
+          <div class="chart-title">Total Spending — Top 15 Departments</div>
+          <div class="chart-sub">Cash + benefits</div>
+          <div class="chart-wrap"><canvas id="ch-dept-spend"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Average Compensation per Employee</div>
+          <div class="chart-sub">Top 15 departments</div>
+          <div class="chart-wrap"><canvas id="ch-dept-avg"></canvas></div>
+        </div>
+      </div>
+      <div class="charts full">
+        <div class="chart-card">
+          <div class="chart-title">Overtime as % of Base Pay — by Department</div>
+          <div class="chart-sub">Departments above 30% signal chronic understaffing or labor shortages</div>
+          <div class="chart-wrap"><canvas id="ch-dept-ot"></canvas></div>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <div class="tbl-title">All Departments</div>
+        <div class="tbl-sub" id="dept-tbl-sub"></div>
+        <table id="dept-table">
+          <thead><tr><th>Department</th><th>Headcount</th><th>Total Spend</th><th>Cash Comp</th><th>Overtime</th><th>Benefits</th><th>OT Rate</th><th>Avg Comp</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Overtime ──────────────────────────────────────────────────── -->
+    <section class="section" id="sec-overtime">
+      <div class="filters">
+        <span class="filter-label">Year</span>
+        <select id="ot-yr-select"></select>
+      </div>
+
+      <div class="sec-title">Overtime Spending &amp; Budget Waste</div>
+      <div class="sec-sub">Overtime is the #1 controllable budget cost — where is it concentrated?</div>
+
+      <div class="stats" id="ot-stats"></div>
+
+      <div class="charts">
+        <div class="chart-card">
+          <div class="chart-title">Overtime Trend (All Years)</div>
+          <div class="chart-sub">Total overtime $ and OT as % of base pay</div>
+          <div class="chart-wrap"><canvas id="ch-ot-trend"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Top 10 Departments by Overtime Spending</div>
+          <div class="chart-sub" id="ot-dept-sub"></div>
+          <div class="chart-wrap"><canvas id="ch-ot-dept"></canvas></div>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <div class="tbl-title">Extreme Overtime Cases</div>
+        <div class="tbl-sub" id="ot-extreme-sub">Employees where overtime exceeds base pay</div>
+        <table id="ot-table">
+          <thead><tr><th>Name</th><th>Department</th><th>Title</th><th>Base Pay</th><th>Overtime</th><th>Total Comp</th><th>OT Ratio</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="insights" id="ot-insights"></div>
+    </section>
+
+    <!-- ── Trends ────────────────────────────────────────────────────── -->
+    <section class="section" id="sec-trends">
+      <div class="sec-title">Year-over-Year Spending Trends</div>
+      <div class="sec-sub">Tracking compensation growth, headcount changes, and cost escalation</div>
+
+      <div class="stats" id="tr-stats"></div>
+
+      <div class="charts full">
+        <div class="chart-card">
+          <div class="chart-title">Total Compensation Spending Over Time</div>
+          <div class="chart-sub">Stacked: Base Pay, Overtime, Benefits</div>
+          <div class="chart-wrap"><canvas id="ch-trend-spend"></canvas></div>
+        </div>
+      </div>
+      <div class="charts">
+        <div class="chart-card">
+          <div class="chart-title">Year-over-Year Change %</div>
+          <div class="chart-sub">Annual growth rate of total compensation</div>
+          <div class="chart-wrap"><canvas id="ch-trend-yoy"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Headcount vs Average Compensation</div>
+          <div class="chart-sub">Are costs rising from more employees or higher pay?</div>
+          <div class="chart-wrap"><canvas id="ch-trend-hc"></canvas></div>
+        </div>
+      </div>
+
+      <div class="insights" id="tr-insights"></div>
+    </section>
+
+    <!-- ── Top Earners ───────────────────────────────────────────────── -->
+    <section class="section" id="sec-earners">
+      <div class="filters">
+        <span class="filter-label">Year</span>
+        <select id="earn-yr-select"></select>
+      </div>
+
+      <div class="sec-title" id="earn-title">Top Earners</div>
+      <div class="sec-sub">Highest total compensation packages in the city workforce</div>
+
+      <div class="stats" id="earn-stats"></div>
+
+      <div class="charts full">
+        <div class="chart-card">
+          <div class="chart-title">Compensation Distribution</div>
+          <div class="chart-sub">Histogram of total cash compensation</div>
+          <div class="chart-wrap"><canvas id="ch-hist"></canvas></div>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <div class="tbl-title">Top 25 by Total Cash Compensation</div>
+        <div class="tbl-sub" id="earn-tbl-sub">Includes base pay, overtime, and other cash</div>
+        <table id="earn-table">
+          <thead><tr><th>#</th><th>Name</th><th>Department</th><th>Title</th><th>Total Comp</th><th>Base Pay</th><th>Overtime</th><th>Benefits</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Source footer ─────────────────────────────────────────────── -->
+    <div class="source-box">
+      <div class="source-title">📂 Data Sources</div>
+      <div class="source-grid">
+        <div class="source-item">
+          <div class="source-cat">💰 Employee Compensation</div>
+          <a href="https://data.sanjoseca.gov/dataset/employee-compensation-plan" target="_blank">data.sanjoseca.gov — Employee Compensation Plan</a>
+          <div class="source-note">2018–2024 · CSV · Finance Department · CC0 licensed</div>
+        </div>
+        <div class="source-item">
+          <div class="source-cat">📊 Budget Transparency</div>
+          <a href="https://sanjoseca.opengov.com/transparency" target="_blank">sanjoseca.opengov.com</a>
+          <div class="source-note">Interactive budget &amp; financial visualization</div>
+        </div>
+        <div class="source-item">
+          <div class="source-cat">📄 Budget Documents</div>
+          <a href="https://www.sanjoseca.gov/your-government/departments-offices/office-of-the-city-manager/budget/budget-documents" target="_blank">sanjoseca.gov — Budget Documents</a>
+          <div class="source-note">Adopted operating &amp; capital budgets · PDF</div>
+        </div>
+      </div>
+      <div class="source-footer">All data: CC0 Licensed · Static dashboard — data refreshed weekly · <a href="https://data.sanjoseca.gov/dataset" target="_blank">Browse all 170 datasets →</a></div>
+    </div>
+
+  </div><!-- /wrapper -->
+</main>
+
+<script>
+/* ── Helpers ──────────────────────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const fmt = v => {
+  if (v == null) return 'N/A';
+  const a = Math.abs(v);
+  if (a >= 1e9) return '$' + (v/1e9).toFixed(2) + 'B';
+  if (a >= 1e6) return '$' + (v/1e6).toFixed(1) + 'M';
+  if (a >= 1e3) return '$' + Math.round(v/1e3) + 'K';
+  return '$' + v.toLocaleString();
+};
+const fmtPct = v => (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+const pctChange = (a, b) => b > 0 ? (a - b) / b * 100 : 0;
+
+function stat(label, value, sub, color = 'green', trend = null) {
+  const trendHtml = trend != null
+    ? `<div class="stat-trend ${trend > 0 ? 'up' : 'down'}">${trend > 0 ? '▲' : '▼'} ${Math.abs(trend).toFixed(1)}%</div>`
+    : '';
+  return `<div class="stat ${color}">
+    <div class="stat-label">${label}</div>
+    <div class="stat-value">${value}</div>
+    <div class="stat-sub">${sub}</div>
+    ${trendHtml}
+  </div>`;
+}
+
+function insight(text, type = 'find') {
+  return `<div class="insight ${type}">${text}</div>`;
+}
+
+/* ── Theme ───────────────────────────────────────────────────────────── */
+function toggleTheme() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+  $('theme-btn').textContent = dark ? '🌙 Dark' : '☀️ Light';
+  try { localStorage.setItem('theme', dark ? 'light' : 'dark'); } catch {}
+  updateChartColors();
+}
+try {
+  const t = localStorage.getItem('theme');
+  if (t) { document.documentElement.dataset.theme = t; $('theme-btn').textContent = t === 'dark' ? '☀️ Light' : '🌙 Dark'; }
+} catch {}
+
+/* ── Chart registry ─────────────────────────────────────────────────── */
+const charts = {};
+function mkChart(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), cfg);
+  return charts[id];
+}
+function cssProp(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+function chartColors() {
+  return {
+    text3: cssProp('--text3'),
+    border: cssProp('--border'),
+    grid: cssProp('--chart-grid'),
+    surface: cssProp('--surface'),
+    accent: cssProp('--accent'),
+    warn: cssProp('--warn'),
+    danger: cssProp('--danger'),
+    info: cssProp('--info'),
+    purple: cssProp('--purple'),
+    text: cssProp('--text'),
+  };
+}
+function updateChartColors() {
+  // Redraw all current charts after theme switch
+  if (!window.DATA) return;
+  renderAll();
+}
+function baseOptions(cc) {
+  return {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: {
+      legend: { labels: { color: cc.text3, font: { size: 11, family: 'Inter' } } },
+      tooltip: {
+        backgroundColor: cc.surface,
+        borderColor: cc.border,
+        borderWidth: 1,
+        titleColor: cc.text,
+        bodyColor: cc.text3,
+        callbacks: { label: ctx => ' ' + (typeof ctx.raw === 'number' ? (ctx.dataset.label?.includes('%') ? ctx.raw.toFixed(1) + '%' : fmt(ctx.raw)) : ctx.raw) }
+      }
+    },
+    scales: {
+      x: { ticks: { color: cc.text3, font: { size: 11 } }, grid: { color: cc.grid } },
+      y: { ticks: { color: cc.text3, font: { size: 11 } }, grid: { color: cc.grid } },
+    }
+  };
+}
+
+/* ── Tab navigation ─────────────────────────────────────────────────── */
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    $('sec-' + t.dataset.section).classList.add('active');
+  });
+});
+
+/* ── Data ────────────────────────────────────────────────────────────── */
+async function loadData() {
+  const r = await fetch('data/summary.json?' + Date.now());
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+function populateYearSelects(years, ids, defaultYr) {
+  ids.forEach(id => {
+    const sel = $(id);
+    if (!sel) return;
+    sel.innerHTML = years.map(y => `<option value="${y}" ${y === defaultYr ? 'selected' : ''}>${y}</option>`).join('');
+  });
+}
+
+/* ── Overview ────────────────────────────────────────────────────────── */
+function renderOverview(data, year) {
+  const cc = chartColors();
+  const yr = data.yearly.find(y => y.year === year) || data.yearly[data.yearly.length - 1];
+  const prev = data.yearly.find(y => y.year === year - 1);
+
+  const spendChange = prev ? pctChange(yr.total_spend, prev.total_spend) : null;
+  const otChange = prev ? pctChange(yr.total_ot, prev.total_ot) : null;
+  const otPct = yr.total_base > 0 ? yr.total_ot / yr.total_base * 100 : 0;
+
+  $('ov-stats').innerHTML =
+    stat('💵 Total Spending', fmt(yr.total_spend), `${yr.headcount.toLocaleString()} employees`, 'green', spendChange) +
+    stat('🏦 Cash Compensation', fmt(yr.total_cash), 'base + OT + other cash', 'blue') +
+    stat('⏰ Overtime Spending', fmt(yr.total_ot), `${otPct.toFixed(1)}% of base pay`, 'red', otChange) +
+    stat('🏥 Total Benefits', fmt(yr.total_benefits), 'medical + retirement + misc', 'purple') +
+    stat('👤 Avg Compensation', fmt(yr.avg_comp), 'per employee', 'amber');
+
+  $('ov-sub').textContent = `Employee compensation data for ${year} — ${yr.headcount.toLocaleString()} employees`;
+  $('ov-dept-sub').textContent = `${year} — including cash compensation + benefits`;
+
+  // Composition bar
+  const c = yr.composition;
+  const compLabels = ['Base Pay', 'Overtime', 'Sick/Vacation', 'Other Cash', 'Medical/Dental', 'Retirement', 'Other Benefits'];
+  const compValues = [c.base_pay, c.overtime, c.sick_vac, c.other_cash, c.medical, c.retirement, c.other_benefits];
+  const compColors = [cc.accent, cc.danger, cc.warn, cc.info, cc.purple, '#06b6d4', '#ec4899'];
+  mkChart('ch-composition', {
+    type: 'bar',
+    data: { labels: compLabels, datasets: [{ data: compValues, backgroundColor: compColors, borderRadius: 4 }] },
+    options: { ...baseOptions(cc), indexAxis: 'y', plugins: { ...baseOptions(cc).plugins, legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } } } }
+  });
+
+  // Doughnut
+  mkChart('ch-cashbene', {
+    type: 'doughnut',
+    data: { labels: ['Cash Compensation', 'Benefits'], datasets: [{ data: [yr.total_cash, yr.total_benefits], backgroundColor: [cc.accent, cc.purple], borderWidth: 0 }] },
+    options: { ...baseOptions(cc), cutout: '55%', plugins: { ...baseOptions(cc).plugins,
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)}` } } } }
+  });
+
+  // Top 10 departments bar
+  const depts = data.departments.filter(d => d.year === year).sort((a, b) => b.total_spend - a.total_spend).slice(0, 10);
+  mkChart('ch-top-depts', {
+    type: 'bar',
+    data: { labels: depts.map(d => d.dept), datasets: [{ data: depts.map(d => d.total_spend), backgroundColor: cc.accent, borderRadius: 4 }] },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins, legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } } },
+      scales: { ...baseOptions(cc).scales, x: { ...baseOptions(cc).scales.x, ticks: { ...baseOptions(cc).scales.x.ticks, maxRotation: 35 } } } }
+  });
+
+  // Insights
+  $('ov-insights').innerHTML =
+    insight(`Total city compensation spending in <strong>${year}</strong>: <strong>${fmt(yr.total_spend)}</strong>.${spendChange != null ? ' Year-over-year change: <strong>' + fmtPct(spendChange) + '</strong>.' : ''}`, 'find') +
+    insight(`Overtime accounts for <strong>${fmt(yr.total_ot)}</strong> (${otPct.toFixed(1)}% of base pay). Departments with OT rates above 30% signal potential staffing deficits or systematic overwork.`, 'warn');
+}
+
+/* ── Departments ─────────────────────────────────────────────────────── */
+function renderDepts(data, year, sortKey) {
+  const cc = chartColors();
+  let depts = data.departments.filter(d => d.year === year).sort((a, b) => b[sortKey] - a[sortKey]);
+
+  const topDept = depts[0] || {};
+  const worstOT = [...depts].sort((a, b) => b.ot_rate - a.ot_rate)[0] || {};
+
+  $('dept-stats').innerHTML =
+    stat('🏛 Largest Department', fmt(topDept.total_spend || 0), topDept.dept || '', 'green') +
+    stat('⏰ Highest OT Rate', (worstOT.ot_rate || 0).toFixed(1) + '%', worstOT.dept || '', 'red') +
+    stat('📊 Departments', String(depts.length), `${depts.reduce((s, d) => s + d.headcount, 0).toLocaleString()} total employees`, 'blue');
+
+  $('dept-tbl-sub').textContent = `${year} — sorted by ${sortKey.replace(/_/g, ' ')}`;
+
+  // Spend chart (top 15)
+  const top15 = depts.slice(0, 15);
+  mkChart('ch-dept-spend', {
+    type: 'bar', data: { labels: top15.map(d => d.dept), datasets: [{ data: top15.map(d => d.total_spend), backgroundColor: cc.accent, borderRadius: 4 }] },
+    options: { ...baseOptions(cc), indexAxis: 'y', plugins: { ...baseOptions(cc).plugins, legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } } } }
+  });
+
+  // Avg comp (top 15 by avg)
+  const top15avg = [...depts].sort((a, b) => b.avg_comp - a.avg_comp).slice(0, 15);
+  mkChart('ch-dept-avg', {
+    type: 'bar', data: { labels: top15avg.map(d => d.dept), datasets: [{ data: top15avg.map(d => d.avg_comp), backgroundColor: cc.info, borderRadius: 4 }] },
+    options: { ...baseOptions(cc), indexAxis: 'y', plugins: { ...baseOptions(cc).plugins, legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } } } }
+  });
+
+  // OT rate (top 15 by OT rate, only where total_base > 100k)
+  const topOT = [...depts].filter(d => d.total_base > 100000).sort((a, b) => b.ot_rate - a.ot_rate).slice(0, 15);
+  const otColors = topOT.map(d => d.ot_rate > 30 ? cc.danger : d.ot_rate > 15 ? cc.warn : cc.accent);
+  const otChart = mkChart('ch-dept-ot', {
+    type: 'bar', data: { labels: topOT.map(d => d.dept), datasets: [{ data: topOT.map(d => d.ot_rate), backgroundColor: otColors, borderRadius: 4 }] },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins, legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + ctx.raw.toFixed(1) + '%' } } },
+      scales: { ...baseOptions(cc).scales, x: { ...baseOptions(cc).scales.x, ticks: { ...baseOptions(cc).scales.x.ticks, maxRotation: 35 } } } }
+  });
+
+  // Table
+  const tbody = $('dept-table').querySelector('tbody');
+  tbody.innerHTML = depts.map(d => `<tr>
+    <td><strong>${d.dept}</strong></td>
+    <td>${d.headcount.toLocaleString()}</td>
+    <td>${fmt(d.total_spend)}</td>
+    <td>${fmt(d.total_cash)}</td>
+    <td>${fmt(d.total_ot)}</td>
+    <td>${fmt(d.total_benefits)}</td>
+    <td style="color:${d.ot_rate > 30 ? cc.danger : d.ot_rate > 15 ? cc.warn : cc.accent}">${d.ot_rate.toFixed(1)}%</td>
+    <td>${fmt(d.avg_comp)}</td>
+  </tr>`).join('');
+}
+
+/* ── Overtime ────────────────────────────────────────────────────────── */
+function renderOvertime(data, year) {
+  const cc = chartColors();
+  const yr = data.yearly.find(y => y.year === year) || data.yearly[data.yearly.length - 1];
+  const prev = data.yearly.find(y => y.year === year - 1);
+  const otPct = yr.total_base > 0 ? yr.total_ot / yr.total_base * 100 : 0;
+  const otChange = prev ? pctChange(yr.total_ot, prev.total_ot) : null;
+
+  const extreme = data.extreme_ot.filter(e => e.year === year);
+  const extremeCost = extreme.reduce((s, e) => s + e.overtime, 0);
+
+  $('ot-stats').innerHTML =
+    stat('💸 Total Overtime', fmt(yr.total_ot), 'across all departments', 'red', otChange) +
+    stat('📊 OT as % of Base', otPct.toFixed(1) + '%', 'city-wide average', 'amber') +
+    stat('🚨 Extreme OT Cases', extreme.length.toString(), 'OT exceeds base pay', 'red') +
+    stat('🔥 Extreme OT Cost', fmt(extremeCost), 'potential inefficiency', 'red');
+
+  $('ot-dept-sub').textContent = `${year} — top overtime spending departments`;
+
+  // Trend chart (all years)
+  const years = data.yearly;
+  mkChart('ch-ot-trend', {
+    type: 'bar',
+    data: {
+      labels: years.map(y => y.year),
+      datasets: [
+        { label: 'Overtime $', data: years.map(y => y.total_ot), backgroundColor: cc.danger + '99', yAxisID: 'y', borderRadius: 4 },
+        { label: 'OT % of Base', data: years.map(y => y.total_base > 0 ? y.total_ot / y.total_base * 100 : 0), type: 'line', borderColor: cc.warn, backgroundColor: 'transparent', yAxisID: 'y2', pointRadius: 5, tension: 0.3, borderWidth: 2 }
+      ]
+    },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins },
+      scales: {
+        x: baseOptions(cc).scales.x,
+        y: { ...baseOptions(cc).scales.y, position: 'left', ticks: { callback: v => fmt(v), color: cc.text3, font: { size: 10 } } },
+        y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => v.toFixed(1) + '%', color: cc.text3, font: { size: 10 } } }
+      }
+    }
+  });
+
+  // Top 10 OT departments
+  const depts = data.departments.filter(d => d.year === year).sort((a, b) => b.total_ot - a.total_ot).slice(0, 10);
+  mkChart('ch-ot-dept', {
+    type: 'bar', data: { labels: depts.map(d => d.dept), datasets: [{ data: depts.map(d => d.total_ot), backgroundColor: cc.danger, borderRadius: 4 }] },
+    options: { ...baseOptions(cc), indexAxis: 'y', plugins: { ...baseOptions(cc).plugins, legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } } } }
+  });
+
+  // Extreme OT table
+  $('ot-extreme-sub').textContent = `${extreme.length} employees where overtime exceeds base pay — ${year}`;
+  const otTbody = $('ot-table').querySelector('tbody');
+  otTbody.innerHTML = extreme.map(e => `<tr>
+    <td>${e.name}</td>
+    <td>${e.dept}</td>
+    <td>${e.title}</td>
+    <td>${fmt(e.base_pay)}</td>
+    <td style="color:var(--danger)">${fmt(e.overtime)}</td>
+    <td>${fmt(e.total_comp)}</td>
+    <td>${e.base_pay > 0 ? (e.overtime / e.base_pay).toFixed(2) + '×' : 'N/A'}</td>
+  </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--text3)">No extreme overtime cases this year</td></tr>';
+
+  $('ot-insights').innerHTML =
+    insight(`<strong>${extreme.length}</strong> employees earned more in overtime than their base salary, costing <strong>${fmt(extremeCost)}</strong>. This signals chronic understaffing — hiring staff at base pay rates would likely cost less.`, 'warn') +
+    insight('Police and Fire departments typically account for 80%+ of all overtime. Targeted hiring in these departments could reduce overtime dependency and improve service quality simultaneously.', 'info');
+}
+
+/* ── Trends ──────────────────────────────────────────────────────────── */
+function renderTrends(data) {
+  const cc = chartColors();
+  const years = data.yearly;
+  if (years.length < 2) return;
+  const first = years[0], last = years[years.length - 1];
+  const totalGrowth = pctChange(last.total_spend, first.total_spend);
+  const cpeGrowth = pctChange(last.total_spend / last.headcount, first.total_spend / first.headcount);
+
+  $('tr-stats').innerHTML =
+    stat(`📈 Total Growth (${first.year}–${last.year})`, fmtPct(totalGrowth), `${fmt(first.total_spend)} → ${fmt(last.total_spend)}`, totalGrowth > 30 ? 'red' : 'green') +
+    stat('👥 Headcount Change', last.headcount.toLocaleString(), `from ${first.headcount.toLocaleString()} in ${first.year}`, 'blue') +
+    stat('💰 Cost/Employee Change', fmtPct(cpeGrowth), `${fmt(first.total_spend / first.headcount)} → ${fmt(last.total_spend / last.headcount)}`, 'amber');
+
+  // Stacked area
+  mkChart('ch-trend-spend', {
+    type: 'line',
+    data: {
+      labels: years.map(y => y.year),
+      datasets: [
+        { label: 'Base Pay', data: years.map(y => y.total_base), fill: true, backgroundColor: cc.accent + '55', borderColor: cc.accent, tension: 0.3, pointRadius: 4, stack: 'spend' },
+        { label: 'Overtime', data: years.map(y => y.total_ot), fill: true, backgroundColor: cc.danger + '55', borderColor: cc.danger, tension: 0.3, pointRadius: 4, stack: 'spend' },
+        { label: 'Benefits', data: years.map(y => y.total_benefits), fill: true, backgroundColor: cc.purple + '55', borderColor: cc.purple, tension: 0.3, pointRadius: 4, stack: 'spend' },
+      ]
+    },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins }, scales: { x: baseOptions(cc).scales.x, y: { ...baseOptions(cc).scales.y, stacked: true, ticks: { callback: v => fmt(v), color: cc.text3 } } } }
+  });
+
+  // YoY change bars
+  const yoys = years.map((y, i) => i === 0 ? null : pctChange(y.total_spend, years[i - 1].total_spend));
+  mkChart('ch-trend-yoy', {
+    type: 'bar',
+    data: { labels: years.map(y => y.year), datasets: [{ data: yoys, backgroundColor: yoys.map(v => v == null ? 'transparent' : v > 5 ? cc.danger : v > 0 ? cc.warn : cc.accent), borderRadius: 4 }] },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins, legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.raw == null ? '' : ' ' + (ctx.raw >= 0 ? '+' : '') + ctx.raw.toFixed(1) + '%' } } },
+      scales: { x: baseOptions(cc).scales.x, y: { ...baseOptions(cc).scales.y, ticks: { callback: v => v.toFixed(1) + '%', color: cc.text3 } } } }
+  });
+
+  // Headcount vs avg
+  mkChart('ch-trend-hc', {
+    type: 'bar',
+    data: {
+      labels: years.map(y => y.year),
+      datasets: [
+        { label: 'Headcount', data: years.map(y => y.headcount), backgroundColor: cc.info + '88', yAxisID: 'y', borderRadius: 4 },
+        { label: 'Avg Comp', data: years.map(y => y.avg_comp), type: 'line', borderColor: cc.warn, backgroundColor: 'transparent', yAxisID: 'y2', pointRadius: 5, tension: 0.3, borderWidth: 2 }
+      ]
+    },
+    options: { ...baseOptions(cc),
+      scales: {
+        x: baseOptions(cc).scales.x,
+        y: { ...baseOptions(cc).scales.y, position: 'left', ticks: { color: cc.text3, font: { size: 10 } } },
+        y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => fmt(v), color: cc.text3, font: { size: 10 } } }
+      }
+    }
+  });
+
+  const latestYoy = yoys.filter(v => v != null).slice(-1)[0] || 0;
+  $('tr-insights').innerHTML =
+    insight(`Total spending grew <strong>${fmtPct(totalGrowth)}</strong> from ${first.year} to ${last.year}. Cost per employee rose <strong>${fmtPct(cpeGrowth)}</strong>, meaning compensation is rising faster than headcount.`, 'find') +
+    insight(`The most recent year-over-year change was <strong>${fmtPct(latestYoy)}</strong>. Sustained growth above 5% per year compresses the city's ability to invest in capital and services.`, latestYoy > 5 ? 'warn' : 'info');
+}
+
+/* ── Top Earners ─────────────────────────────────────────────────────── */
+function renderEarners(data, year) {
+  const cc = chartColors();
+  const earners = data.top_earners.filter(e => e.year === year).sort((a, b) => b.total_comp - a.total_comp);
+  const all = data.yearly.find(y => y.year === year) || {};
+
+  $('earn-title').textContent = `Top Earners — ${year}`;
+  $('earn-tbl-sub').textContent = `${year} — includes base pay, overtime, and other cash`;
+
+  const above200k = earners.filter(e => e.total_comp > 200000).length;
+  const above300k = earners.filter(e => e.total_comp > 300000).length;
+
+  $('earn-stats').innerHTML =
+    stat('👑 Highest Paid', fmt(earners[0]?.total_comp || 0), `${earners[0]?.name || ''} · ${earners[0]?.dept || ''}`, 'green') +
+    stat('💎 Above $200K', above200k.toString(), `in top ${earners.length} earners`, 'amber') +
+    stat('🔥 Above $300K', above300k.toString(), 'in top earners list', 'red');
+
+  // Histogram
+  const hist = data.comp_hist.filter(h => h.year === year);
+  mkChart('ch-hist', {
+    type: 'bar',
+    data: {
+      labels: hist.map(h => fmt(h.lo)),
+      datasets: [{ data: hist.map(h => h.count), backgroundColor: cc.accent + 'aa', borderRadius: 2 }]
+    },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins, legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString()} employees` } } },
+      scales: { x: { ...baseOptions(cc).scales.x, ticks: { maxTicksLimit: 10, color: cc.text3, font: { size: 10 }, maxRotation: 35 } }, y: { ...baseOptions(cc).scales.y, ticks: { color: cc.text3 } } } }
+  });
+
+  // Top 25 table
+  const tbody = $('earn-table').querySelector('tbody');
+  tbody.innerHTML = earners.slice(0, 25).map((e, i) => `<tr>
+    <td style="color:var(--text3)">${i + 1}</td>
+    <td><strong>${e.name}</strong></td>
+    <td>${e.dept}</td>
+    <td>${e.title}</td>
+    <td><strong>${fmt(e.total_comp)}</strong></td>
+    <td>${fmt(e.base_pay)}</td>
+    <td style="color:${e.overtime > e.base_pay ? 'var(--danger)' : 'inherit'}">${fmt(e.overtime)}</td>
+    <td>${fmt(e.total_benefits)}</td>
+  </tr>`).join('');
+}
+
+/* ── Wire up select listeners ─────────────────────────────────────────── */
+function wireSelects(data) {
+  $('yr-select').addEventListener('change', e => renderOverview(data, +e.target.value));
+  $('dept-yr-select').addEventListener('change', e => renderDepts(data, +e.target.value, $('dept-sort').value));
+  $('dept-sort').addEventListener('change', e => renderDepts(data, +$('dept-yr-select').value, e.target.value));
+  $('ot-yr-select').addEventListener('change', e => renderOvertime(data, +e.target.value));
+  $('earn-yr-select').addEventListener('change', e => renderEarners(data, +e.target.value));
+}
+
+/* ── Render all current selections ────────────────────────────────────── */
+function renderAll() {
+  if (!window.DATA) return;
+  const data = window.DATA;
+  const latestYr = data.years[data.years.length - 1];
+  renderOverview(data, +($('yr-select').value || latestYr));
+  renderDepts(data, +($('dept-yr-select').value || latestYr), $('dept-sort').value || 'total_spend');
+  renderOvertime(data, +($('ot-yr-select').value || latestYr));
+  renderTrends(data);
+  renderEarners(data, +($('earn-yr-select').value || latestYr));
+}
+
+/* ── Bootstrap ───────────────────────────────────────────────────────── */
+async function init() {
+  try {
+    const data = await loadData();
+    window.DATA = data;
+
+    $('loading').style.display = 'none';
+    document.querySelectorAll('.section').forEach(s => { if (s.id === 'sec-overview') s.classList.add('active'); });
+
+    if (!data.years || data.years.length === 0) {
+      $('error-banner').style.display = 'block';
+      $('error-banner').innerHTML = '<strong>Data is being fetched.</strong> The weekly data-refresh workflow is running for the first time. Please check back in a few minutes and reload the page.';
+      document.querySelectorAll('.section').forEach(s => { if (s.id === 'sec-overview') s.classList.add('active'); });
+      $('badge-updated').textContent = 'Data pending';
+      return;
+    }
+
+    const latestYr = data.years[data.years.length - 1];
+    populateYearSelects(data.years, ['yr-select', 'dept-yr-select', 'ot-yr-select', 'earn-yr-select'], latestYr);
+    $('badge-updated').textContent = 'Updated ' + data.updated;
+
+    wireSelects(data);
+    renderAll();
+  } catch (err) {
+    $('loading').style.display = 'none';
+    const banner = $('error-banner');
+    banner.style.display = 'block';
+    banner.innerHTML = `<strong>Could not load data.</strong> ${err.message}. The data-refresh workflow may still be running — please try again in a few minutes.`;
+    document.querySelectorAll('.section').forEach(s => { if (s.id === 'sec-overview') s.classList.add('active'); });
+  }
+}
+
+init();
+</script>
+</body>
+</html>
