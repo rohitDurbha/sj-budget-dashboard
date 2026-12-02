@@ -24,7 +24,15 @@ Data refreshes weekly (Sundays 05:17 UTC) from data.sanjoseca.gov.
 
 ## Needs Rohit
 
-- Nothing. GitHub Actions workflows run with the built-in `GITHUB_TOKEN` — no additional secrets needed for the static deployment or data fetch.
+One one-time click to turn on GitHub Pages:
+
+1. Open https://github.com/rohitDurbha/sj-budget-dashboard/settings/pages
+2. Under **Source**, choose **Deploy from a branch**
+3. Branch: **gh-pages** · Folder: **/ (root)**
+4. Click **Save**
+
+The site will be live at https://rohitdurbha.github.io/sj-budget-dashboard/ within a minute.
+No secrets or tokens are needed — the deploy and data-refresh workflows both run with the built-in `GITHUB_TOKEN`.
 
 ## Data sources
 
