@@ -441,11 +441,16 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
         </div>
       </div>
 
-      <div class="charts full">
+      <div class="charts">
         <div class="chart-card">
           <div class="chart-title">Per-Resident Compensation Spending</div>
           <div class="chart-sub">Total comp spend / San Jose population (US Census ACS estimates)</div>
           <div class="chart-wrap"><canvas id="ch-trend-percap"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Benefits Breakdown Over Time</div>
+          <div class="chart-sub">Medical/dental, retirement, and other benefits</div>
+          <div class="chart-wrap"><canvas id="ch-trend-benefits"></canvas></div>
         </div>
       </div>
 
@@ -964,6 +969,21 @@ function renderTrends(data) {
         scales: { x: baseOptions(cc).scales.x, y: { ...baseOptions(cc).scales.y, ticks: { callback: v => '$' + v.toLocaleString(), color: cc.text3, font: { size: 10 } } } } }
     });
   }
+
+  // Benefits breakdown
+  mkChart('ch-trend-benefits', {
+    type: 'bar',
+    data: {
+      labels: years.map(y => y.year),
+      datasets: [
+        { label: 'Medical/Dental', data: years.map(y => y.composition.medical), backgroundColor: cc.purple, stack: 'b', borderRadius: 2 },
+        { label: 'Retirement', data: years.map(y => y.composition.retirement), backgroundColor: cc.info, stack: 'b', borderRadius: 2 },
+        { label: 'Other Benefits', data: years.map(y => y.composition.other_benefits), backgroundColor: cc.warn, stack: 'b', borderRadius: 2 }
+      ]
+    },
+    options: { ...baseOptions(cc),
+      scales: { x: baseOptions(cc).scales.x, y: { ...baseOptions(cc).scales.y, stacked: true, ticks: { callback: v => fmt(v), color: cc.text3, font: { size: 10 } } } } }
+  });
 
   const latestYoy = yoys.filter(v => v != null).slice(-1)[0] || 0;
   const firstPerCap = fmtPerCap(first.total_spend, first.year);
