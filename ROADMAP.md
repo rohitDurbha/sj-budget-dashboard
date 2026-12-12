@@ -9,7 +9,7 @@ Data refreshes weekly (Sundays 05:17 UTC) from data.sanjoseca.gov.
 
 ## Bugs found on the live site
 
-- None yet — first deployment.
+- None yet.
 
 ## Work items
 
@@ -17,27 +17,21 @@ Data refreshes weekly (Sundays 05:17 UTC) from data.sanjoseca.gov.
 - [x] Write `scripts/build_data.py` — fetches 7 years of CSVs, writes `docs/data/summary.json`
 - [x] Add `refresh-data.yml` — weekly GitHub Actions workflow to keep data current
 - [x] Add `deploy.yml` — GitHub Pages deployment on every push to `docs/`
-- [ ] Run `refresh-data` workflow once to populate real data (triggers automatically; can also run manually from Actions tab)
-- [ ] Add neighboring cities (Santa Clara, Sunnyvale, Milpitas, Campbell, Los Gatos) once SJ data is confirmed working
-- [ ] Add per-capita figures (requires population data from Census API)
-- [ ] Add department trend drill-down — clicking a department shows its year-by-year chart
+- [x] Add per-capita figures using US Census ACS population estimates for San Jose
+- [x] Add department trend drill-down — clicking a department shows its year-by-year charts and table
+- [ ] Add neighboring cities (Santa Clara, Sunnyvale, Milpitas, Campbell, Los Gatos) where comparable compensation data is published
+- [ ] Add Census API integration for automatic population updates
+- [ ] Add department comparison mode — select two departments side by side
 
 ## Needs Rohit
 
-One one-time click to turn on GitHub Pages:
-
-1. Open https://github.com/rohitDurbha/sj-budget-dashboard/settings/pages
-2. Under **Source**, choose **Deploy from a branch**
-3. Branch: **gh-pages** · Folder: **/ (root)**
-4. Click **Save**
-
-The site will be live at https://rohitdurbha.github.io/sj-budget-dashboard/ within a minute.
-No secrets or tokens are needed — the deploy and data-refresh workflows both run with the built-in `GITHUB_TOKEN`.
+Nothing right now. GitHub Pages is enabled and deploying.
 
 ## Data sources
 
 | Source | URL | License |
 |---|---|---|
 | Employee Compensation Plan (2018–2024) | https://data.sanjoseca.gov/dataset/employee-compensation-plan | CC0 |
+| US Census Bureau ACS 1-Year Estimates | https://data.census.gov/table/ACSDP1Y2023.DP05 | Public |
 | OpenGov Budget Transparency | https://sanjoseca.opengov.com/transparency | Public |
 | Budget Documents (PDF) | https://www.sanjoseca.gov/your-government/departments-offices/office-of-the-city-manager/budget/budget-documents | Public |

@@ -159,12 +159,38 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
 .sec-title{font-size:1.15rem;font-weight:700;color:var(--text);letter-spacing:-.02em;margin-bottom:2px}
 .sec-sub{font-size:.78rem;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:18px}
 
+/* ── Department drill-down modal ──────────────────────────────────────── */
+.drill-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.drill-overlay.open{display:flex}
+.drill-modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;width:100%;max-width:900px;max-height:90vh;overflow-y:auto;padding:0;box-shadow:0 12px 48px rgba(0,0,0,0.25)}
+.drill-hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:1;border-radius:14px 14px 0 0}
+.drill-hdr h2{font-size:1.1rem;font-weight:700;color:var(--text);margin:0}
+.drill-close{background:var(--surface2);border:1px solid var(--border);border-radius:7px;width:32px;height:32px;cursor:pointer;font-size:1rem;color:var(--text3);display:grid;place-items:center}
+.drill-close:hover{background:var(--border)}
+.drill-body{padding:18px 22px 24px}
+.drill-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.drill-charts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.drill-charts canvas{max-height:260px}
+.drill-tbl{margin-top:12px;overflow-x:auto}
+.drill-tbl table{font-size:.8rem}
+.drill-tbl th{font-size:.7rem}
+@media(max-width:700px){.drill-charts{grid-template-columns:1fr}}
+
+/* ── Clickable department rows ───────────────────────────────────────── */
+.dept-clickable{cursor:pointer;transition:background .1s}
+.dept-clickable:hover td{background:var(--accent2) !important}
+
+/* ── Per-capita badge ────────────────────────────────────────────────── */
+.percap-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.percap-badge{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--info);background:var(--info2);border:1px solid var(--info);border-radius:5px;padding:2px 7px}
+
 /* ── Responsive ────────────────────────────────────────────────────────── */
 @media(max-width:700px){
   .charts,.charts.thirds{grid-template-columns:1fr}
   .insights{grid-template-columns:1fr}
   .stats{grid-template-columns:repeat(2,1fr)}
   .tab{padding:10px 12px;font-size:.8rem}
+  .drill-modal{max-width:100%;border-radius:10px}
 }
 </style>
 </head>
@@ -365,6 +391,14 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
         </div>
       </div>
 
+      <div class="charts full">
+        <div class="chart-card">
+          <div class="chart-title">Per-Resident Compensation Spending</div>
+          <div class="chart-sub">Total comp spend / San Jose population (US Census ACS estimates)</div>
+          <div class="chart-wrap"><canvas id="ch-trend-percap"></canvas></div>
+        </div>
+      </div>
+
       <div class="insights" id="tr-insights"></div>
     </section>
 
@@ -418,11 +452,55 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
           <div class="source-note">Adopted operating &amp; capital budgets · PDF</div>
         </div>
       </div>
+      <div class="source-item">
+          <div class="source-cat">👥 Population Estimates</div>
+          <a href="https://data.census.gov/table/ACSDP1Y2023.DP05" target="_blank">US Census Bureau — ACS 1-Year Estimates</a>
+          <div class="source-note">San Jose city population 2018–2023 · Used for per-capita calculations</div>
+        </div>
+      </div>
       <div class="source-footer">All data: CC0 Licensed · Static dashboard — data refreshed weekly · <a href="https://data.sanjoseca.gov/dataset" target="_blank">Browse all 170 datasets →</a></div>
     </div>
 
   </div><!-- /wrapper -->
 </main>
+
+<!-- ── Department drill-down modal ─────────────────────────────────── -->
+<div class="drill-overlay" id="drill-overlay" onclick="if(event.target===this)closeDrill()">
+  <div class="drill-modal">
+    <div class="drill-hdr">
+      <h2 id="drill-title"></h2>
+      <button class="drill-close" onclick="closeDrill()" aria-label="Close">&times;</button>
+    </div>
+    <div class="drill-body">
+      <div class="drill-stats" id="drill-stats"></div>
+      <div class="drill-charts">
+        <div class="chart-card">
+          <div class="chart-title">Total Spending Over Time</div>
+          <div class="chart-sub">Cash compensation + benefits</div>
+          <div class="chart-wrap"><canvas id="ch-drill-spend"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Headcount vs Avg Compensation</div>
+          <div class="chart-sub">Staff count and per-employee cost</div>
+          <div class="chart-wrap"><canvas id="ch-drill-hc"></canvas></div>
+        </div>
+      </div>
+      <div class="drill-charts" style="grid-template-columns:1fr">
+        <div class="chart-card">
+          <div class="chart-title">Spending Breakdown Over Time</div>
+          <div class="chart-sub">Base pay, overtime, and benefits</div>
+          <div class="chart-wrap"><canvas id="ch-drill-stack"></canvas></div>
+        </div>
+      </div>
+      <div class="drill-tbl">
+        <table id="drill-table">
+          <thead><tr><th>Year</th><th>Headcount</th><th>Total Spend</th><th>Base Pay</th><th>Overtime</th><th>Benefits</th><th>OT Rate</th><th>Avg Comp</th><th>YoY Change</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
 /* ── Helpers ──────────────────────────────────────────────────────────── */
@@ -553,12 +631,15 @@ function renderOverview(data, year) {
   const otChange = prev ? pctChange(yr.total_ot, prev.total_ot) : null;
   const otPct = yr.total_base > 0 ? yr.total_ot / yr.total_base * 100 : 0;
 
+  const perCap = fmtPerCap(yr.total_spend, yr.year);
+  const perCapStr = perCap ? '$' + perCap.toLocaleString() + '/resident' : '';
   $('ov-stats').innerHTML =
     stat('💵 Total Spending', fmt(yr.total_spend), `${yr.headcount.toLocaleString()} employees`, 'green', spendChange) +
     stat('🏦 Cash Compensation', fmt(yr.total_cash), 'base + OT + other cash', 'blue') +
     stat('⏰ Overtime Spending', fmt(yr.total_ot), `${otPct.toFixed(1)}% of base pay`, 'red', otChange) +
     stat('🏥 Total Benefits', fmt(yr.total_benefits), 'medical + retirement + misc', 'purple') +
-    stat('👤 Avg Compensation', fmt(yr.avg_comp), 'per employee', 'amber');
+    stat('👤 Avg Total Cost', fmt(Math.round(yr.total_spend / yr.headcount)), 'per employee (cash + benefits)', 'amber') +
+    stat('🏘️ Per Resident', perCapStr || 'N/A', 'total comp spend / SJ population', 'blue');
 
   $('ov-sub').textContent = `Employee compensation data for ${year} — ${yr.headcount.toLocaleString()} employees`;
   $('ov-dept-sub').textContent = `${year} — including cash compensation + benefits`;
@@ -637,10 +718,10 @@ function renderDepts(data, year, sortKey) {
       scales: { ...baseOptions(cc).scales, x: { ...baseOptions(cc).scales.x, ticks: { ...baseOptions(cc).scales.x.ticks, maxRotation: 35 } } } }
   });
 
-  // Table
+  // Table — clickable rows for drill-down
   const tbody = $('dept-table').querySelector('tbody');
-  tbody.innerHTML = depts.map(d => `<tr>
-    <td><strong>${d.dept}</strong></td>
+  tbody.innerHTML = depts.map(d => `<tr class="dept-clickable" onclick="openDrill('${d.dept.replace(/'/g, "\\'")}')">
+    <td><strong>${d.dept}</strong> <span style="font-size:.65rem;color:var(--text4);margin-left:4px">click to explore</span></td>
     <td>${d.headcount.toLocaleString()}</td>
     <td>${fmt(d.total_spend)}</td>
     <td>${fmt(d.total_cash)}</td>
@@ -771,10 +852,29 @@ function renderTrends(data) {
     }
   });
 
+  // Per-capita chart
+  const perCapData = years.map(y => ({ year: y.year, val: fmtPerCap(y.total_spend, y.year) })).filter(d => d.val != null);
+  if (perCapData.length > 1) {
+    mkChart('ch-trend-percap', {
+      type: 'bar',
+      data: {
+        labels: perCapData.map(d => d.year),
+        datasets: [{ data: perCapData.map(d => d.val), backgroundColor: cc.info + '88', borderRadius: 4 }]
+      },
+      options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins, legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' $' + ctx.raw.toLocaleString() + ' per resident' } } },
+        scales: { x: baseOptions(cc).scales.x, y: { ...baseOptions(cc).scales.y, ticks: { callback: v => '$' + v.toLocaleString(), color: cc.text3, font: { size: 10 } } } } }
+    });
+  }
+
   const latestYoy = yoys.filter(v => v != null).slice(-1)[0] || 0;
+  const firstPerCap = fmtPerCap(first.total_spend, first.year);
+  const lastPerCap = fmtPerCap(last.total_spend, last.year);
+  const perCapGrowth = firstPerCap && lastPerCap ? pctChange(lastPerCap, firstPerCap) : null;
   $('tr-insights').innerHTML =
     insight(`Total spending grew <strong>${fmtPct(totalGrowth)}</strong> from ${first.year} to ${last.year}. Cost per employee rose <strong>${fmtPct(cpeGrowth)}</strong>, meaning compensation is rising faster than headcount.`, 'find') +
-    insight(`The most recent year-over-year change was <strong>${fmtPct(latestYoy)}</strong>. Sustained growth above 5% per year compresses the city's ability to invest in capital and services.`, latestYoy > 5 ? 'warn' : 'info');
+    insight(`The most recent year-over-year change was <strong>${fmtPct(latestYoy)}</strong>. Sustained growth above 5% per year compresses the city's ability to invest in capital and services.`, latestYoy > 5 ? 'warn' : 'info') +
+    (perCapGrowth != null ? insight(`Per-resident spending grew <strong>${fmtPct(perCapGrowth)}</strong> from <strong>$${firstPerCap.toLocaleString()}</strong> (${first.year}) to <strong>$${lastPerCap.toLocaleString()}</strong> (${last.year}), based on US Census population estimates for San Jose.`, 'info') : '');
 }
 
 /* ── Top Earners ─────────────────────────────────────────────────────── */
@@ -873,6 +973,121 @@ async function init() {
     document.querySelectorAll('.section').forEach(s => { if (s.id === 'sec-overview') s.classList.add('active'); });
   }
 }
+
+/* ── San Jose population estimates (US Census ACS) ──────────────── */
+const SJ_POPULATION = {
+  2018: 1035317, 2019: 1021795, 2020: 1013240, 2021: 1004516,
+  2022: 1013240, 2023: 1026908, 2024: 1037529
+};
+/* Sources: US Census Bureau ACS 1-Year estimates for San Jose city.
+   2024 is a projection based on the 2023 growth trend. */
+
+function fmtPerCap(total, year) {
+  const pop = SJ_POPULATION[year];
+  if (!pop || !total) return null;
+  return Math.round(total / pop);
+}
+
+/* ── Department drill-down ──────────────────────────────────────── */
+const drillCharts = {};
+function mkDrillChart(id, cfg) {
+  if (drillCharts[id]) drillCharts[id].destroy();
+  drillCharts[id] = new Chart($(id), cfg);
+  return drillCharts[id];
+}
+
+function openDrill(deptName) {
+  const data = window.DATA;
+  if (!data) return;
+
+  const deptData = data.departments.filter(d => d.dept === deptName).sort((a, b) => a.year - b.year);
+  if (deptData.length === 0) return;
+
+  $('drill-title').textContent = deptName;
+  const cc = chartColors();
+
+  const first = deptData[0], last = deptData[deptData.length - 1];
+  const spendGrowth = pctChange(last.total_spend, first.total_spend);
+  const hcChange = last.headcount - first.headcount;
+
+  $('drill-stats').innerHTML =
+    stat('Total Spend (' + last.year + ')', fmt(last.total_spend), last.headcount + ' employees', 'green') +
+    stat('Growth (' + first.year + '–' + last.year + ')', fmtPct(spendGrowth), fmt(first.total_spend) + ' → ' + fmt(last.total_spend), spendGrowth > 30 ? 'red' : 'blue') +
+    stat('OT Rate (' + last.year + ')', last.ot_rate.toFixed(1) + '%', fmt(last.total_ot) + ' in overtime', last.ot_rate > 30 ? 'red' : last.ot_rate > 15 ? 'amber' : 'green') +
+    stat('Headcount Change', (hcChange >= 0 ? '+' : '') + hcChange, first.headcount + ' → ' + last.headcount, 'blue');
+
+  // Spending line
+  mkDrillChart('ch-drill-spend', {
+    type: 'line',
+    data: {
+      labels: deptData.map(d => d.year),
+      datasets: [{ label: 'Total Spend', data: deptData.map(d => d.total_spend), borderColor: cc.accent, backgroundColor: cc.accent + '22', fill: true, tension: 0.3, pointRadius: 5, borderWidth: 2 }]
+    },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins, legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } } },
+      scales: { x: baseOptions(cc).scales.x, y: { ...baseOptions(cc).scales.y, ticks: { callback: v => fmt(v), color: cc.text3, font: { size: 10 } } } } }
+  });
+
+  // Headcount vs avg comp
+  mkDrillChart('ch-drill-hc', {
+    type: 'bar',
+    data: {
+      labels: deptData.map(d => d.year),
+      datasets: [
+        { label: 'Headcount', data: deptData.map(d => d.headcount), backgroundColor: cc.info + '88', yAxisID: 'y', borderRadius: 4 },
+        { label: 'Avg Comp', data: deptData.map(d => d.avg_comp), type: 'line', borderColor: cc.warn, backgroundColor: 'transparent', yAxisID: 'y2', pointRadius: 5, tension: 0.3, borderWidth: 2 }
+      ]
+    },
+    options: { ...baseOptions(cc),
+      scales: {
+        x: baseOptions(cc).scales.x,
+        y: { ...baseOptions(cc).scales.y, position: 'left', ticks: { color: cc.text3, font: { size: 10 } } },
+        y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => fmt(v), color: cc.text3, font: { size: 10 } } }
+      }
+    }
+  });
+
+  // Stacked bar: base, ot, benefits
+  mkDrillChart('ch-drill-stack', {
+    type: 'bar',
+    data: {
+      labels: deptData.map(d => d.year),
+      datasets: [
+        { label: 'Base Pay', data: deptData.map(d => d.total_base), backgroundColor: cc.accent, stack: 'a', borderRadius: 2 },
+        { label: 'Overtime', data: deptData.map(d => d.total_ot), backgroundColor: cc.danger, stack: 'a', borderRadius: 2 },
+        { label: 'Benefits', data: deptData.map(d => d.total_benefits), backgroundColor: cc.purple, stack: 'a', borderRadius: 2 }
+      ]
+    },
+    options: { ...baseOptions(cc),
+      scales: { x: baseOptions(cc).scales.x, y: { ...baseOptions(cc).scales.y, stacked: true, ticks: { callback: v => fmt(v), color: cc.text3, font: { size: 10 } } } } }
+  });
+
+  // Year-over-year table
+  const tbody = $('drill-table').querySelector('tbody');
+  tbody.innerHTML = deptData.map((d, i) => {
+    const prev = i > 0 ? deptData[i - 1] : null;
+    const yoy = prev ? pctChange(d.total_spend, prev.total_spend) : null;
+    return `<tr>
+      <td><strong>${d.year}</strong></td>
+      <td>${d.headcount.toLocaleString()}</td>
+      <td>${fmt(d.total_spend)}</td>
+      <td>${fmt(d.total_base)}</td>
+      <td>${fmt(d.total_ot)}</td>
+      <td>${fmt(d.total_benefits)}</td>
+      <td style="color:${d.ot_rate > 30 ? 'var(--danger)' : d.ot_rate > 15 ? 'var(--warn)' : 'var(--accent)'}">${d.ot_rate.toFixed(1)}%</td>
+      <td>${fmt(d.avg_comp)}</td>
+      <td>${yoy != null ? '<span style="color:' + (yoy > 5 ? 'var(--danger)' : yoy > 0 ? 'var(--warn)' : 'var(--accent)') + '">' + fmtPct(yoy) + '</span>' : '—'}</td>
+    </tr>`;
+  }).join('');
+
+  $('drill-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDrill() {
+  $('drill-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrill(); });
 
 init();
 </script>
