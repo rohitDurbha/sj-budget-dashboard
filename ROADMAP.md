@@ -19,9 +19,12 @@ Data refreshes weekly (Sundays 05:17 UTC) from data.sanjoseca.gov.
 - [x] Add `deploy.yml` — GitHub Pages deployment on every push to `docs/`
 - [x] Add per-capita figures using US Census ACS population estimates for San Jose
 - [x] Add department trend drill-down — clicking a department shows its year-by-year charts and table
+- [x] Add department comparison mode — select two departments side by side
+- [x] Add department search filter and CSV export for departments and top earners
+- [x] Add benefits breakdown chart in Year-over-Year trends and department drill-down
+- [x] Add per-department benefits breakdown (medical, retirement, other) to data pipeline
 - [ ] Add neighboring cities (Santa Clara, Sunnyvale, Milpitas, Campbell, Los Gatos) where comparable compensation data is published
 - [ ] Add Census API integration for automatic population updates
-- [ ] Add department comparison mode — select two departments side by side
 
 ## Needs Rohit
 

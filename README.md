@@ -7,11 +7,13 @@ Interactive analysis of City of San José employee compensation spending, coveri
 ## What It Analyzes
 
 - **Total spending** by year, department, and compensation category with per-resident cost figures
-- **Department drill-down** — click any department to see its spending, headcount, and overtime trends across all years
+- **Department drill-down** — click any department to see its spending, headcount, overtime, and benefits trends across all years
+- **Department comparison** — select two departments to compare side by side with head-to-head metrics and trend charts
 - **Overtime waste** — departments where OT exceeds 30% of base pay, with extreme cases highlighted
-- **Year-over-year trends** — spending growth, headcount changes, cost-per-employee, and per-capita spending
+- **Year-over-year trends** — spending growth, headcount changes, cost-per-employee, per-capita spending, and benefits breakdown
 - **Top earners** — highest paid employees and compensation distribution histograms
 - **Per-capita context** — total compensation cost per San Jose resident, using US Census population estimates
+- **Data export** — download department and top earner tables as CSV for further analysis
 
 ## Data Sources
 
