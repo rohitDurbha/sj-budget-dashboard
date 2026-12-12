@@ -360,8 +360,16 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
       </div>
 
       <div class="tbl-wrap">
-        <div class="tbl-title">All Departments</div>
-        <div class="tbl-sub" id="dept-tbl-sub"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px 0;flex-wrap:wrap;gap:8px">
+          <div>
+            <div class="tbl-title" style="padding:0">All Departments</div>
+            <div class="tbl-sub" id="dept-tbl-sub" style="padding:0 0 8px"></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="text" id="dept-search" placeholder="Filter departments…" style="font-size:.8rem;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--text);min-width:160px">
+            <button class="btn-toggle" onclick="exportDeptCSV()" title="Download as CSV">📥 CSV</button>
+          </div>
+        </div>
         <table id="dept-table">
           <thead><tr><th>Department</th><th>Headcount</th><th>Total Spend</th><th>Cash Comp</th><th>Overtime</th><th>Benefits</th><th>OT Rate</th><th>Avg Comp</th></tr></thead>
           <tbody></tbody>
@@ -465,8 +473,13 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
       </div>
 
       <div class="tbl-wrap">
-        <div class="tbl-title">Top 25 by Total Cash Compensation</div>
-        <div class="tbl-sub" id="earn-tbl-sub">Includes base pay, overtime, and other cash</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px 0;flex-wrap:wrap;gap:8px">
+          <div>
+            <div style="font-size:.9rem;font-weight:600;color:var(--text)">Top 25 by Total Cash Compensation</div>
+            <div class="tbl-sub" id="earn-tbl-sub" style="padding:0 0 8px">Includes base pay, overtime, and other cash</div>
+          </div>
+          <button class="btn-toggle" onclick="exportEarnCSV()" title="Download as CSV">📥 CSV</button>
+        </div>
         <table id="earn-table">
           <thead><tr><th>#</th><th>Name</th><th>Department</th><th>Title</th><th>Total Comp</th><th>Base Pay</th><th>Overtime</th><th>Benefits</th></tr></thead>
           <tbody></tbody>
@@ -1174,6 +1187,54 @@ function closeDrill() {
   document.body.style.overflow = '';
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrill(); closeCompare(); } });
+
+/* ── Earners CSV export ───────────────────────────────────────────── */
+function exportEarnCSV() {
+  const data = window.DATA;
+  if (!data) return;
+  const year = +($('earn-yr-select').value || data.years[data.years.length - 1]);
+  const earners = data.top_earners.filter(e => e.year === year).sort((a, b) => b.total_comp - a.total_comp).slice(0, 25);
+  const header = 'Rank,Name,Department,Title,Total Compensation,Base Pay,Overtime,Benefits';
+  const rows = earners.map((e, i) =>
+    `${i+1},"${e.name}","${e.dept}","${e.title}",${e.total_comp},${e.base_pay},${e.overtime},${e.total_benefits}`
+  );
+  const csv = header + '\n' + rows.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `sj-top-earners-${year}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ── Department search filter ──────────────────────────────────────── */
+$('dept-search').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  const rows = $('dept-table').querySelectorAll('tbody tr');
+  rows.forEach(r => {
+    const name = r.cells[0]?.textContent.toLowerCase() || '';
+    r.style.display = name.includes(q) ? '' : 'none';
+  });
+});
+
+/* ── CSV export ───────────────────────────────────────────────────── */
+function exportDeptCSV() {
+  const data = window.DATA;
+  if (!data) return;
+  const year = +($('dept-yr-select').value || data.years[data.years.length - 1]);
+  const depts = data.departments.filter(d => d.year === year).sort((a, b) => b.total_spend - a.total_spend);
+  const header = 'Department,Headcount,Total Spend,Cash Compensation,Overtime,Benefits,OT Rate %,Avg Compensation';
+  const rows = depts.map(d =>
+    `"${d.dept}",${d.headcount},${d.total_spend},${d.total_cash},${d.total_ot},${d.total_benefits},${d.ot_rate.toFixed(1)},${d.avg_comp}`
+  );
+  const csv = header + '\n' + rows.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `sj-departments-${year}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
 
 /* ── Department comparison ─────────────────────────────────────────── */
 const cmpCharts = {};
