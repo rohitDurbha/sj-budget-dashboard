@@ -544,11 +544,16 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
           <div class="chart-wrap"><canvas id="ch-drill-hc"></canvas></div>
         </div>
       </div>
-      <div class="drill-charts" style="grid-template-columns:1fr">
+      <div class="drill-charts">
         <div class="chart-card">
           <div class="chart-title">Spending Breakdown Over Time</div>
           <div class="chart-sub">Base pay, overtime, and benefits</div>
           <div class="chart-wrap"><canvas id="ch-drill-stack"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Benefits Composition</div>
+          <div class="chart-sub">Medical, retirement, and other benefits</div>
+          <div class="chart-wrap"><canvas id="ch-drill-benefits"></canvas></div>
         </div>
       </div>
       <div class="drill-tbl">
@@ -1179,6 +1184,35 @@ function openDrill(deptName) {
     options: { ...baseOptions(cc),
       scales: { x: baseOptions(cc).scales.x, y: { ...baseOptions(cc).scales.y, stacked: true, ticks: { callback: v => fmt(v), color: cc.text3, font: { size: 10 } } } } }
   });
+
+  // Benefits breakdown (available after pipeline update)
+  const hasBenBreakdown = deptData.some(d => d.medical != null);
+  if (hasBenBreakdown) {
+    mkDrillChart('ch-drill-benefits', {
+      type: 'bar',
+      data: {
+        labels: deptData.map(d => d.year),
+        datasets: [
+          { label: 'Medical/Dental', data: deptData.map(d => d.medical || 0), backgroundColor: cc.purple, stack: 'b', borderRadius: 2 },
+          { label: 'Retirement', data: deptData.map(d => d.retirement || 0), backgroundColor: cc.info, stack: 'b', borderRadius: 2 },
+          { label: 'Other Benefits', data: deptData.map(d => d.other_benefits || 0), backgroundColor: cc.warn, stack: 'b', borderRadius: 2 }
+        ]
+      },
+      options: { ...baseOptions(cc),
+        scales: { x: baseOptions(cc).scales.x, y: { ...baseOptions(cc).scales.y, stacked: true, ticks: { callback: v => fmt(v), color: cc.text3, font: { size: 10 } } } } }
+    });
+  } else {
+    // Show placeholder when benefits breakdown not yet available
+    const canvas = $('ch-drill-benefits');
+    if (cmpCharts['ch-drill-benefits']) { cmpCharts['ch-drill-benefits'].destroy(); delete cmpCharts['ch-drill-benefits']; }
+    if (drillCharts['ch-drill-benefits']) { drillCharts['ch-drill-benefits'].destroy(); delete drillCharts['ch-drill-benefits']; }
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = cc.text3;
+    ctx.font = '13px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Benefits breakdown available after next data refresh', canvas.width / 2, canvas.height / 2);
+  }
 
   // Year-over-year table
   const tbody = $('drill-table').querySelector('tbody');
