@@ -204,6 +204,13 @@ def dept_agg(df: pd.DataFrame) -> list[dict]:
     for (yr, dept), g in df.groupby(["Year", "department"]):
         base = safe_sum(g.get("base_pay", pd.Series([0])))
         ot = safe_sum(g.get("overtime", pd.Series([0])))
+        medical = safe_sum(g.get("medical", pd.Series([0])))
+        retirement = safe_sum(g.get("retirement", pd.Series([0])))
+        other_ben = (
+            safe_sum(g.get("dc", pd.Series([0])))
+            + safe_sum(g.get("ltd", pd.Series([0])))
+            + safe_sum(g.get("misc", pd.Series([0])))
+        )
         rows.append({
             "year": int(yr),
             "dept": str(dept),
@@ -213,6 +220,9 @@ def dept_agg(df: pd.DataFrame) -> list[dict]:
             "total_base": round(base, 0),
             "total_ot": round(ot, 0),
             "total_benefits": round(safe_sum(g["total_benefits"]), 0),
+            "medical": round(medical, 0),
+            "retirement": round(retirement, 0),
+            "other_benefits": round(other_ben, 0),
             "avg_comp": round(float(g["total_comp"].mean()), 0),
             "ot_rate": round((ot / base * 100) if base > 0 else 0.0, 1),
         })
