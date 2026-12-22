@@ -5,7 +5,7 @@
 https://rohitdurbha.github.io/sj-budget-dashboard/
 
 GitHub Pages deployment from `docs/` via GitHub Actions.
-Data refreshes weekly (Sundays 05:17 UTC) from data.sanjoseca.gov.
+Data refreshes weekly (Sundays 05:17 UTC) from data.sanjoseca.gov and publicpay.ca.gov.
 
 ## Bugs found on the live site
 
@@ -23,7 +23,7 @@ Data refreshes weekly (Sundays 05:17 UTC) from data.sanjoseca.gov.
 - [x] Add department search filter and CSV export for departments and top earners
 - [x] Add benefits breakdown chart in Year-over-Year trends and department drill-down
 - [x] Add per-department benefits breakdown (medical, retirement, other) to data pipeline
-- [ ] Add neighboring cities (Santa Clara, Sunnyvale, Milpitas, Campbell, Los Gatos) where comparable compensation data is published
+- [x] Add neighboring cities (Santa Clara, Sunnyvale, Milpitas, Campbell, Los Gatos) regional comparison using State Controller data
 - [ ] Add Census API integration for automatic population updates
 
 ## Needs Rohit
@@ -38,3 +38,4 @@ Nothing right now. GitHub Pages is enabled and deploying.
 | US Census Bureau ACS 1-Year Estimates | https://data.census.gov/table/ACSDP1Y2023.DP05 | Public |
 | OpenGov Budget Transparency | https://sanjoseca.opengov.com/transparency | Public |
 | Budget Documents (PDF) | https://www.sanjoseca.gov/your-government/departments-offices/office-of-the-city-manager/budget/budget-documents | Public |
+| CA State Controller — Government Compensation | https://publicpay.ca.gov | Public |

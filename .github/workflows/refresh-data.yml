@@ -22,14 +22,17 @@ jobs:
       - name: Install dependencies
         run: pip install pandas numpy requests
 
-      - name: Build data
+      - name: Build San Jose data
         run: python scripts/build_data.py --fail-on-empty
+
+      - name: Build regional comparison data
+        run: python scripts/fetch_sco.py --fail-on-empty
 
       - name: Commit if changed
         run: |
           git config user.name  "Rohit Durbha"
           git config user.email "rohitdurbha@gmail.com"
-          git add docs/data/summary.json
+          git add docs/data/summary.json docs/data/cities.json
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else

@@ -256,6 +256,7 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
       <div class="tab" data-section="overtime">Overtime &amp; Waste</div>
       <div class="tab" data-section="trends">Year-over-Year</div>
       <div class="tab" data-section="earners">Top Earners</div>
+      <div class="tab" data-section="regional">Regional Comparison</div>
     </nav>
   </div>
 </div>
@@ -492,6 +493,86 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
       </div>
     </section>
 
+    <!-- ── Regional Comparison ──────────────────────────────────────── -->
+    <section class="section" id="sec-regional">
+      <div class="sec-title">Regional Compensation Comparison</div>
+      <div class="sec-sub" id="reg-sub">Comparing San Jose with neighboring Silicon Valley cities using State Controller data</div>
+
+      <div id="reg-loading" style="text-align:center;padding:40px;color:var(--text3)">
+        Loading regional data…
+      </div>
+
+      <div id="reg-content" style="display:none">
+        <div class="filters">
+          <span class="filter-label">Year</span>
+          <div class="filter-group">
+            <select id="reg-yr-select"></select>
+          </div>
+        </div>
+
+        <div class="stats" id="reg-stats"></div>
+
+        <div class="charts">
+          <div class="chart-card">
+            <div class="chart-title">Total Compensation Spending</div>
+            <div class="chart-sub">Total wages + benefits by city</div>
+            <div class="chart-wrap"><canvas id="ch-reg-spend"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Average Employee Compensation</div>
+            <div class="chart-sub">Total wages per employee</div>
+            <div class="chart-wrap"><canvas id="ch-reg-avg"></canvas></div>
+          </div>
+        </div>
+
+        <div class="charts">
+          <div class="chart-card">
+            <div class="chart-title">Per Capita Compensation Cost</div>
+            <div class="chart-sub">Total compensation spend per resident</div>
+            <div class="chart-wrap"><canvas id="ch-reg-percap"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Employees per 1,000 Residents</div>
+            <div class="chart-sub">City workforce relative to population</div>
+            <div class="chart-wrap"><canvas id="ch-reg-emprate"></canvas></div>
+          </div>
+        </div>
+
+        <div class="charts full">
+          <div class="chart-card">
+            <div class="chart-title">Spending Trend by City</div>
+            <div class="chart-sub">Total compensation cost over time</div>
+            <div class="chart-wrap" style="height:320px"><canvas id="ch-reg-trend"></canvas></div>
+          </div>
+        </div>
+
+        <div class="charts full">
+          <div class="chart-card">
+            <div class="chart-title">Average Compensation Trend</div>
+            <div class="chart-sub">Per-employee total wages by city over time</div>
+            <div class="chart-wrap" style="height:320px"><canvas id="ch-reg-avg-trend"></canvas></div>
+          </div>
+        </div>
+
+        <div class="tbl-wrap">
+          <div style="padding:14px 18px 0">
+            <div style="font-size:.9rem;font-weight:600;color:var(--text)">City-by-City Comparison</div>
+            <div class="tbl-sub" id="reg-tbl-sub">All figures from State Controller data</div>
+          </div>
+          <table id="reg-table">
+            <thead><tr><th>City</th><th>Employees</th><th>Total Spend</th><th>Avg Comp</th><th>Per Capita</th><th>Emp/1K Residents</th><th>OT Rate</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="insights" id="reg-insights"></div>
+      </div>
+
+      <div id="reg-unavail" style="display:none;text-align:center;padding:40px;color:var(--text3)">
+        Regional comparison data is not yet available. It will appear after the next weekly data refresh.
+      </div>
+    </section>
+
     <!-- ── Source footer ─────────────────────────────────────────────── -->
     <div class="source-box">
       <div class="source-title">📂 Data Sources</div>
@@ -515,6 +596,11 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
           <div class="source-cat">👥 Population Estimates</div>
           <a href="https://data.census.gov/table/ACSDP1Y2023.DP05" target="_blank">US Census Bureau — ACS 1-Year Estimates</a>
           <div class="source-note">San Jose city population 2018–2023 · Used for per-capita calculations</div>
+        </div>
+        <div class="source-item">
+          <div class="source-cat">🏛️ State Controller</div>
+          <a href="https://publicpay.ca.gov/Reports/Cities/Cities.aspx" target="_blank">publicpay.ca.gov — Government Compensation in California</a>
+          <div class="source-note">Statewide city employee compensation 2018–2024 · Used for regional comparison</div>
         </div>
       </div>
       <div class="source-footer">All data: CC0 Licensed · Static dashboard — data refreshed weekly · <a href="https://data.sanjoseca.gov/dataset" target="_blank">Browse all 170 datasets →</a></div>
@@ -1064,6 +1150,7 @@ function renderAll() {
   renderTrends(data);
   renderEarners(data, +($('earn-yr-select').value || latestYr));
   populateCompareSelects(data);
+  if (window.CITIES_DATA) renderRegional(window.CITIES_DATA, +($('reg-yr-select').value || 2023));
 }
 
 /* ── Bootstrap ───────────────────────────────────────────────────────── */
@@ -1444,7 +1531,171 @@ function closeCompare() {
   document.body.style.overflow = '';
 }
 
+/* ── Regional Comparison ───────────────────────────────────────────── */
+const REG_COLORS = ['#16a34a', '#2563eb', '#d97706', '#dc2626', '#7c3aed', '#06b6d4'];
+
+async function loadCitiesData() {
+  try {
+    const r = await fetch('data/cities.json?' + Date.now());
+    if (!r.ok) return null;
+    return r.json();
+  } catch { return null; }
+}
+
+function renderRegional(citiesData, year) {
+  if (!citiesData || !citiesData.cities) return;
+  const cc = chartColors();
+  const cityNames = Object.keys(citiesData.cities);
+  if (cityNames.length === 0) return;
+
+  // Get data for the selected year
+  const rows = cityNames.map((name, i) => {
+    const city = citiesData.cities[name];
+    const yr = city.yearly.find(y => y.year === year);
+    return yr ? { name, ...yr, color: REG_COLORS[i % REG_COLORS.length] } : null;
+  }).filter(Boolean).sort((a, b) => b.total_cost - a.total_cost);
+
+  if (rows.length === 0) return;
+
+  const sjRow = rows.find(r => r.name === 'San Jose');
+  const maxAvg = Math.max(...rows.map(r => r.avg_comp));
+  const maxAvgCity = rows.find(r => r.avg_comp === maxAvg);
+  const maxPerCap = Math.max(...rows.map(r => r.per_capita));
+  const maxPerCapCity = rows.find(r => r.per_capita === maxPerCap);
+
+  $('reg-stats').innerHTML =
+    stat('🏙️ Cities Compared', String(rows.length), `${year} data from State Controller`, 'green') +
+    stat('💵 Highest Avg Comp', fmt(maxAvg), maxAvgCity ? maxAvgCity.name : '', 'blue') +
+    stat('🏘️ Highest Per Capita', '$' + maxPerCap.toLocaleString(), maxPerCapCity ? maxPerCapCity.name : '', 'amber') +
+    (sjRow ? stat('📊 San Jose', fmt(sjRow.total_cost), `${sjRow.headcount.toLocaleString()} employees`, 'green') : '');
+
+  $('reg-tbl-sub').textContent = `${year} — Source: California State Controller publicpay.ca.gov`;
+
+  // Total spending bar chart
+  mkChart('ch-reg-spend', {
+    type: 'bar',
+    data: { labels: rows.map(r => r.name), datasets: [{ data: rows.map(r => r.total_cost), backgroundColor: rows.map(r => r.color), borderRadius: 4 }] },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins, legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } } } }
+  });
+
+  // Average compensation bar
+  const avgSorted = [...rows].sort((a, b) => b.avg_comp - a.avg_comp);
+  mkChart('ch-reg-avg', {
+    type: 'bar',
+    data: { labels: avgSorted.map(r => r.name), datasets: [{ data: avgSorted.map(r => r.avg_comp), backgroundColor: avgSorted.map(r => r.color), borderRadius: 4 }] },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins, legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } } } }
+  });
+
+  // Per capita bar
+  const pcSorted = [...rows].sort((a, b) => b.per_capita - a.per_capita);
+  mkChart('ch-reg-percap', {
+    type: 'bar',
+    data: { labels: pcSorted.map(r => r.name), datasets: [{ data: pcSorted.map(r => r.per_capita), backgroundColor: pcSorted.map(r => r.color), borderRadius: 4 }] },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins, legend: { display: false }, tooltip: { callbacks: { label: ctx => ' $' + Math.round(ctx.raw).toLocaleString() + '/resident' } } } }
+  });
+
+  // Employees per 1000 residents
+  const empRateSorted = [...rows].sort((a, b) => {
+    const rateA = a.population > 0 ? a.headcount / a.population * 1000 : 0;
+    const rateB = b.population > 0 ? b.headcount / b.population * 1000 : 0;
+    return rateB - rateA;
+  });
+  mkChart('ch-reg-emprate', {
+    type: 'bar',
+    data: {
+      labels: empRateSorted.map(r => r.name),
+      datasets: [{ data: empRateSorted.map(r => r.population > 0 ? +(r.headcount / r.population * 1000).toFixed(1) : 0), backgroundColor: empRateSorted.map(r => r.color), borderRadius: 4 }]
+    },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins, legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + ctx.raw + ' per 1,000' } } } }
+  });
+
+  // Spending trend (line chart)
+  const allYears = [...new Set(cityNames.flatMap(n => citiesData.cities[n].yearly.map(y => y.year)))].sort();
+  mkChart('ch-reg-trend', {
+    type: 'line',
+    data: {
+      labels: allYears,
+      datasets: cityNames.map((name, i) => ({
+        label: name,
+        data: allYears.map(y => { const d = citiesData.cities[name].yearly.find(r => r.year === y); return d ? d.total_cost : null; }),
+        borderColor: REG_COLORS[i % REG_COLORS.length],
+        backgroundColor: REG_COLORS[i % REG_COLORS.length] + '22',
+        fill: false, tension: 0.3, pointRadius: 4, borderWidth: 2,
+      }))
+    },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins, tooltip: { callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + fmt(ctx.raw) } } },
+      scales: { x: baseOptions(cc).scales.x, y: { ...baseOptions(cc).scales.y, ticks: { callback: v => fmt(v), color: cc.text3, font: { size: 10 } } } } }
+  });
+
+  // Avg compensation trend (line chart)
+  mkChart('ch-reg-avg-trend', {
+    type: 'line',
+    data: {
+      labels: allYears,
+      datasets: cityNames.map((name, i) => ({
+        label: name,
+        data: allYears.map(y => { const d = citiesData.cities[name].yearly.find(r => r.year === y); return d ? d.avg_comp : null; }),
+        borderColor: REG_COLORS[i % REG_COLORS.length],
+        fill: false, tension: 0.3, pointRadius: 4, borderWidth: 2,
+      }))
+    },
+    options: { ...baseOptions(cc), plugins: { ...baseOptions(cc).plugins, tooltip: { callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + fmt(ctx.raw) } } },
+      scales: { x: baseOptions(cc).scales.x, y: { ...baseOptions(cc).scales.y, ticks: { callback: v => fmt(v), color: cc.text3, font: { size: 10 } } } } }
+  });
+
+  // Comparison table
+  const tbody = $('reg-table').querySelector('tbody');
+  tbody.innerHTML = rows.map(r => {
+    const empRate = r.population > 0 ? (r.headcount / r.population * 1000).toFixed(1) : '—';
+    return `<tr>
+      <td><strong>${r.name}</strong></td>
+      <td>${r.headcount.toLocaleString()}</td>
+      <td>${fmt(r.total_cost)}</td>
+      <td>${fmt(r.avg_comp)}</td>
+      <td>$${r.per_capita.toLocaleString()}/resident</td>
+      <td>${empRate}</td>
+      <td>${r.ot_rate.toFixed(1)}%</td>
+    </tr>`;
+  }).join('');
+
+  // Insights
+  const insights = [];
+  if (sjRow && maxAvgCity && maxAvgCity.name !== 'San Jose') {
+    const diff = ((maxAvgCity.avg_comp - sjRow.avg_comp) / sjRow.avg_comp * 100).toFixed(1);
+    insights.push(insight(`<strong>${maxAvgCity.name}</strong> has the highest average compensation at <strong>${fmt(maxAvgCity.avg_comp)}</strong>, <strong>${diff}%</strong> higher than San Jose's <strong>${fmt(sjRow.avg_comp)}</strong>.`, 'find'));
+  }
+  if (sjRow) {
+    insights.push(insight(`San Jose employs <strong>${sjRow.headcount.toLocaleString()}</strong> workers, spending <strong>${fmt(sjRow.total_cost)}</strong> in total compensation (<strong>$${sjRow.per_capita.toLocaleString()}</strong> per resident).`, 'find'));
+  }
+  $('reg-insights').innerHTML = insights.join('');
+}
+
+async function initRegional() {
+  const citiesData = await loadCitiesData();
+  if (!citiesData || !citiesData.cities || Object.keys(citiesData.cities).length === 0) {
+    $('reg-loading').style.display = 'none';
+    $('reg-unavail').style.display = 'block';
+    return;
+  }
+
+  window.CITIES_DATA = citiesData;
+  $('reg-loading').style.display = 'none';
+  $('reg-content').style.display = 'block';
+
+  // Determine available years
+  const allYears = [...new Set(Object.values(citiesData.cities).flatMap(c => c.yearly.map(y => y.year)))].sort();
+  const latestYr = allYears[allYears.length - 1];
+  populateYearSelects(allYears, ['reg-yr-select'], latestYr);
+
+  $('reg-yr-select').addEventListener('change', () => {
+    renderRegional(citiesData, +$('reg-yr-select').value);
+  });
+
+  renderRegional(citiesData, latestYr);
+}
+
 init();
+initRegional();
 </script>
 </body>
 </html>
