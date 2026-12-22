@@ -28,7 +28,7 @@ Data refreshes weekly (Sundays 05:17 UTC) from data.sanjoseca.gov and publicpay.
 
 ## Needs Rohit
 
-Nothing right now. GitHub Pages is enabled and deploying.
+- **SCO data download**: publicpay.ca.gov returns HTML instead of ZIP when fetched programmatically (even with session cookies and browser-like headers). The regional comparison tab is built and ready but shows "data not yet available" until the download works. Options: (1) download ZIPs manually from https://publicpay.ca.gov/Reports/RawExport.aspx and commit as `docs/data/cities.json`, (2) check if the site has a new API or requires CAPTCHA, (3) use transparentcalifornia.com or lab.data.ca.gov as alternative sources.
 
 ## Data sources
 
