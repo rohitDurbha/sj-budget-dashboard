@@ -33,7 +33,8 @@ jobs:
         run: |
           git config user.name  "Rohit Durbha"
           git config user.email "rohitdurbha@gmail.com"
-          git add docs/data/summary.json docs/data/cities.json
+          git add docs/data/summary.json
+          [ -f docs/data/cities.json ] && git add docs/data/cities.json || true
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
