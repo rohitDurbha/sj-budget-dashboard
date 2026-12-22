@@ -70,8 +70,30 @@ def normalize_entity(name):
     return None
 
 
-HEADERS = {"User-Agent": "SJ-Budget-Dashboard/2.0 (github.com/rohitDurbha/sj-budget-dashboard)"}
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "application/zip, application/octet-stream, */*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://publicpay.ca.gov/Reports/RawExport.aspx",
+}
 OUT_DIR = Path(__file__).parent.parent / "docs" / "data"
+
+# Shared session for cookie persistence across requests
+_session = None
+
+def get_session():
+    """Get or create a requests session with cookies from the main page."""
+    global _session
+    if _session is not None:
+        return _session
+    _session = requests.Session()
+    _session.headers.update(HEADERS)
+    # Visit the main Raw Export page first to establish cookies
+    try:
+        _session.get("https://publicpay.ca.gov/Reports/RawExport.aspx", timeout=30)
+    except Exception:
+        pass  # Continue even if the initial page visit fails
+    return _session
 
 
 # ---------------------------------------------------------------------------
@@ -105,14 +127,38 @@ def parse_money(val):
 
 def fetch_year(year):
     """Download and parse one year's SCO City data, returning per-city aggregates."""
-    url = SCO_URL.format(year=year)
+    session = get_session()
+    # Try HTTPS first, then HTTP as fallback
+    urls = [
+        SCO_URL.format(year=year),
+        SCO_URL.format(year=year).replace("https://", "http://"),
+    ]
     print(f"  Fetching {year} from publicpay.ca.gov …", flush=True)
 
-    try:
-        resp = requests.get(url, headers=HEADERS, timeout=120, allow_redirects=True)
-        resp.raise_for_status()
-    except Exception as e:
-        print(f"  X {year}: download failed — {e}", file=sys.stderr)
+    resp = None
+    for url in urls:
+        try:
+            resp = session.get(url, timeout=120, allow_redirects=True)
+            resp.raise_for_status()
+            # Check if response is actually a ZIP (not an HTML error page)
+            content_type = resp.headers.get("Content-Type", "").lower()
+            first_bytes = resp.content[:4] if resp.content else b""
+            # ZIP files start with PK\x03\x04
+            if first_bytes[:2] == b"PK":
+                break  # Got a valid ZIP
+            # If Content-Type says HTML or the content looks like HTML, try next URL
+            if "html" in content_type or resp.content[:100].strip().startswith(b"<"):
+                print(f"    Got HTML instead of ZIP from {url.split('?')[0]}, trying fallback …", flush=True)
+                resp = None
+                continue
+            break  # Non-HTML, non-ZIP — try parsing anyway
+        except Exception as e:
+            print(f"    Request failed for {url}: {e}", file=sys.stderr)
+            resp = None
+            continue
+
+    if resp is None:
+        print(f"  X {year}: download failed — no valid ZIP response", file=sys.stderr)
         return year, None
 
     # Extract CSV from ZIP
@@ -299,8 +345,10 @@ def build_cities_json():
                     "population": pop,
                 })
         if yearly:
+            latest_pop = info["population"].get(max(info["population"].keys()))
             cities[info["display"]] = {
                 "slug": city_key.replace(" ", "-"),
+                "population": latest_pop,
                 "yearly": yearly,
             }
 
