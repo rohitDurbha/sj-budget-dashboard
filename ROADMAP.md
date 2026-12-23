@@ -44,20 +44,30 @@ Each city entry in `docs/data/cities.json` holds the city name, the source URL, 
 
 ### Shared department groups
 
-Police, Fire and EMS, Public Works and Transportation, Parks and Recreation, Library, Utilities (water, power and sewer), Airport and Port, Planning and Housing, General Government and Administration, and Other. Cities that run their own utilities, airports or ports should be shown both with and without those groups, because otherwise large enterprise departments make the per-capita comparison misleading.
+Police, Fire and EMS, Public Works and Transportation, Parks and Recreation, Library, Utilities (water, power and sewer), Airport and Port, Planning and Housing, Education, General Government and Administration, and Other. Cities that run their own utilities, airports or ports should be shown both with and without those groups, because otherwise large enterprise departments make the per-capita comparison misleading.
 
 ### City queue
 
+The queue mixes California cities with large cities in other states, so the comparison shows San José against both its neighbors and its national peers.
+
 | Order | City | Official source | Status |
 |---|---|---|---|
-| 1 | San Francisco | [data.sfgov.org Employee Compensation (88g8-5mnd)](https://data.sfgov.org/d/88g8-5mnd), fiscal and calendar years since 2013 | Dataset confirmed, ready to ingest |
-| 2 | Los Angeles | [controllerdata.lacity.org](https://controllerdata.lacity.org) payroll datasets from the City Controller | Portal confirmed, dataset ID to pin down |
-| 3 | Oakland | [data.oaklandca.gov](https://data.oaklandca.gov) Socrata portal | Payroll dataset to verify |
-| 4 | San Diego | [data.sandiego.gov](https://data.sandiego.gov/datasets/) operating budget datasets | Budget data confirmed, compensation data to verify |
-| 5 | Palo Alto | [data.paloalto.gov](https://data.paloalto.gov) | Payroll or budget dataset to verify |
-| 6 | Santa Clara, Sunnyvale, Milpitas, Campbell, Los Gatos | State Controller raw exports at [publicpay.ca.gov](https://publicpay.ca.gov/Reports/RawExport.aspx) | Blocked on the download problem above |
+| 1 | San Francisco, CA | [data.sfgov.org Employee Compensation (88g8-5mnd)](https://data.sfgov.org/d/88g8-5mnd), fiscal and calendar years since 2013 | Dataset confirmed, ready to ingest |
+| 2 | New York, NY | [Citywide Payroll Data (k397-673e)](https://data.cityofnewyork.us/d/k397-673e), fiscal years, with base pay, overtime and other pay per employee | Dataset confirmed, ready to ingest |
+| 3 | Boston, MA | [Employee Earnings Report](https://data.boston.gov/dataset/employee-earnings-report), one CSV per calendar year from 2011 | Dataset confirmed, ready to ingest |
+| 4 | Philadelphia, PA | [City Employee Earnings](https://opendataphilly.org/datasets/city-employee-earnings) through the city's Carto SQL API, 2019 on, updated each quarter | Dataset confirmed, ready to ingest |
+| 5 | Los Angeles, CA | [controllerdata.lacity.org](https://controllerdata.lacity.org) payroll datasets from the City Controller | Portal confirmed, dataset ID to pin down |
+| 6 | Seattle, WA | [City of Seattle Wage Data (2khk-5ukd)](https://data.seattle.gov/d/2khk-5ukd) | Holds hourly wage rates, not amounts paid, so it may only support a pay-rate comparison |
+| 7 | Oakland, CA | [data.oaklandca.gov](https://data.oaklandca.gov) Socrata portal | Payroll dataset to verify |
+| 8 | San Diego, CA | [data.sandiego.gov](https://data.sandiego.gov/datasets/) operating budget datasets | Budget data confirmed, compensation data to verify |
+| 9 | Palo Alto, CA | [data.paloalto.gov](https://data.paloalto.gov) | Payroll or budget dataset to verify |
+| 10 | Santa Clara, Sunnyvale, Milpitas, Campbell, Los Gatos | State Controller raw exports at [publicpay.ca.gov](https://publicpay.ca.gov/Reports/RawExport.aspx) | Blocked on the download problem above |
 
-After the queue is done, continue with other large California cities that publish official compensation data, such as Sacramento, Fresno and Long Beach, checking each portal first.
+After the queue is done, continue with other large US cities that publish official payroll data, such as Chicago, Austin, Baltimore, Denver and Washington DC, along with large California cities such as Sacramento and Long Beach, checking each portal first.
+
+### Comparing cities in other states fairly
+
+Cities outside California differ in what their payroll covers, so each one needs a scope note before its numbers sit next to San José. New York and Boston pay public school staff through the city, while San José schools are run by separate districts, so the Education group must be shown separately and left out of the default comparison. Pay levels should also be shown next to the local cost of living, using each metro area's Consumer Price Index from the Bureau of Labor Statistics, so a reader can tell high pay from a high-cost city.
 
 ### Cities checked without usable data
 
@@ -70,7 +80,7 @@ No cities have been checked and rejected so far.
 3. Department-group comparison across cities, starting with Police and Fire because those groups exist in every city.
 4. Overtime share of base pay by city and by department group, which extends the existing overtime analysis beyond San José.
 5. A clear note on every chart that mixes fiscal and calendar years, with the year basis shown in the tooltip.
-6. Inflation-adjusted totals using the Bay Area CPI from the Bureau of Labor Statistics as an optional toggle.
+6. Inflation-adjusted totals as an optional toggle, using each city's own metro-area CPI from the Bureau of Labor Statistics.
 7. Automatic population updates from the Census API so per-capita figures stay current without manual edits.
 
 ## Data quality checks
