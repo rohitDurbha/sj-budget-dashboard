@@ -1053,8 +1053,8 @@ function renderDepts(data, year, sortKey) {
 
   // Table — clickable rows for drill-down
   const tbody = $('dept-table').querySelector('tbody');
-  tbody.innerHTML = depts.map(d => `<tr class="dept-clickable" onclick="openDrill('${d.dept.replace(/'/g, "\\'")}')">
-    <td><strong>${d.dept}</strong> <span style="font-size:.65rem;color:var(--text4);margin-left:4px">click to explore</span></td>
+  tbody.innerHTML = depts.map(d => `<tr class="dept-clickable" tabindex="0" role="button" aria-label="Open ${d.dept} detail" onclick="openDrill('${d.dept.replace(/'/g, "\\'")}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDrill('${d.dept.replace(/'/g, "\\'")}')}">
+    <td><strong>${d.dept}</strong></td>
     <td>${d.headcount.toLocaleString()}</td>
     <td>${fmt(d.total_spend)}</td>
     <td>${fmt(d.total_cash)}</td>
