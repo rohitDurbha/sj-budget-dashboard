@@ -1,8 +1,8 @@
-# San José Budget & Compensation Intelligence Dashboard
+# Civic Pay — Municipal Compensation Dashboard
 
 **Live:** https://rohitdurbha.github.io/sj-budget-dashboard/
 
-Interactive analysis of City of San José employee compensation spending, covering 7 years of data and 8,800+ employees across 22 departments.
+Interactive analysis of municipal employee compensation, built entirely on official city open data. San José is covered in depth across 7 years, 8,800+ employees and 22 departments, and the comparison view sets it against other cities as they are added.
 
 ## What It Analyzes
 

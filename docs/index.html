@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>San José Budget Intelligence</title>
-<meta name="description" content="Interactive analysis of City of San José employee compensation spending — the largest line item in the city's operating budget.">
+<title>Civic Pay — Municipal Compensation Dashboard</title>
+<meta name="description" content="Interactive analysis of municipal employee compensation across US cities, built on official city open data. Currently covering San José and San Francisco.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -12,219 +12,279 @@
 <style>
 /* ── Design tokens ─────────────────────────────────────────────────────── */
 :root {
-  --bg:         #f9f9f9;
+  --bg:         #f7f8f9;
   --surface:    #ffffff;
-  --surface2:   #f3f4f6;
-  --border:     #e5e7eb;
-  --text:       #111827;
-  --text2:      #374151;
-  --text3:      #6b7280;
-  --text4:      #9ca3af;
-  --accent:     #16a34a;   /* money green */
-  --accent2:    #dcfce7;
-  --warn:       #d97706;
-  --warn2:      #fef3c7;
-  --danger:     #dc2626;
-  --danger2:    #fee2e2;
-  --info:       #2563eb;
-  --info2:      #dbeafe;
-  --purple:     #7c3aed;
-  --purple2:    #ede9fe;
-  --radius:     10px;
-  --shadow:     0 1px 4px rgba(0,0,0,0.07);
-  --chart-grid: rgba(0,0,0,0.06);
+  --surface2:   #f1f3f5;
+  --border:     #e2e5e9;
+  --text:       #0f1720;
+  --text2:      #39434f;
+  --text3:      #5b6573;   /* AA on --surface */
+  --text4:      #6f7985;   /* AA on --surface */
+
+  /* Semantic colour. Each hue has exactly one job. */
+  --accent:     #15803d;   /* primary series, San José, improvement   */
+  --accent2:    #e7f4ec;
+  --warn:       #b45309;   /* caution                                  */
+  --warn2:      #fdf3e3;
+  --danger:     #c2321f;   /* overtime, cost growth, deterioration     */
+  --danger2:    #fdeceb;
+  --info:       #1d4ed8;   /* comparison city, neutral second series   */
+  --info2:      #e9eefc;
+  --purple:     #6d28d9;   /* fifth series only                        */
+  --purple2:    #f1ebfc;
+
+  /* Spacing scale, 4px base. No value outside this scale. */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+
+  /* Radii. One value per component family. */
+  --r-sm:  6px;   /* controls, badges, inline chips */
+  --r:     8px;   /* cards, panels, tables          */
+  --r-lg: 12px;   /* modals                         */
+
+  /* Type scale. Six sizes total. */
+  --fs-xs:  .72rem;
+  --fs-sm:  .8rem;
+  --fs-md:  .88rem;
+  --fs-lg:  1rem;
+  --fs-xl:  1.2rem;
+  --fs-2xl: 1.6rem;
+
+  /* Sibling controls share one height. */
+  --ctl-h: 32px;
+
+  --chart-h:      220px;
+  --chart-h-full: 280px;
+  --chart-grid:   rgba(15,23,32,.07);
+  --shadow-modal: 0 12px 40px rgba(0,0,0,.22);
 }
 [data-theme="dark"] {
-  --bg:         #0a0a0a;
-  --surface:    #141414;
-  --surface2:   #1f1f1f;
-  --border:     #2a2a2a;
-  --text:       #f5f5f5;
-  --text2:      #d1d5db;
-  --text3:      #9ca3af;
-  --text4:      #6b7280;
-  --accent:     #22c55e;
-  --accent2:    #052e16;
-  --warn:       #f59e0b;
-  --warn2:      #1c1200;
-  --danger:     #ef4444;
-  --danger2:    #2d0000;
-  --info:       #60a5fa;
-  --info2:      #071833;
-  --purple:     #a78bfa;
-  --purple2:    #150c33;
-  --chart-grid: rgba(255,255,255,0.06);
+  --bg:         #0b0c0e;
+  --surface:    #15171a;
+  --surface2:   #1e2126;
+  --border:     #2b2f36;
+  --text:       #f2f4f6;
+  --text2:      #ccd2d9;
+  --text3:      #9aa4b0;
+  --text4:      #8b95a1;
+  --accent:     #4ade80;
+  --accent2:    #0c2b18;
+  --warn:       #fbbf24;
+  --warn2:      #2b1e05;
+  --danger:     #f87171;
+  --danger2:    #2e1210;
+  --info:       #7aa2f7;
+  --info2:      #111c33;
+  --purple:     #b794f6;
+  --purple2:    #1b1233;
+  --chart-grid: rgba(255,255,255,.08);
+  --shadow-modal: 0 12px 40px rgba(0,0,0,.6);
 }
 
 /* ── Reset & base ──────────────────────────────────────────────────────── */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{font-size:15px;scroll-behavior:smooth}
-body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;transition:background .2s,color .2s}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;min-height:100vh}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--info);outline-offset:2px;border-radius:var(--r-sm)}
+
+/* Numbers align in columns; prose never uses the mono face. */
+.num,td,.stat-value,.badge-updated{font-variant-numeric:tabular-nums}
+
 table{border-collapse:collapse;width:100%}
-th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);font-size:.85rem}
-th{font-weight:600;color:var(--text3);font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;background:var(--surface2)}
-tr:last-child td{border-bottom:none}
-tr:hover td{background:var(--surface2)}
+th,td{text-align:left;padding:var(--s2) var(--s3);border-bottom:1px solid var(--border);font-size:var(--fs-md)}
+th{font-weight:600;color:var(--text3);font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.05em;
+   background:var(--surface2);position:sticky;top:0;z-index:1;white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
 
 /* ── Layout ────────────────────────────────────────────────────────────── */
-.wrapper{max-width:1280px;margin:0 auto;padding:0 20px}
+.wrapper{max-width:1560px;margin:0 auto;padding:0 clamp(var(--s4),2.5vw,var(--s6))}
 
 /* ── Header ────────────────────────────────────────────────────────────── */
-.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 0;position:sticky;top:0;z-index:100}
-.hdr-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.hdr-brand{display:flex;align-items:center;gap:10px}
-.hdr-logo{width:34px;height:34px;background:var(--accent);border-radius:8px;display:grid;place-items:center;font-size:1.1rem;flex-shrink:0}
-.hdr-title{font-size:1.05rem;font-weight:700;color:var(--text);letter-spacing:-.02em}
-.hdr-sub{font-size:.72rem;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:1px}
-.hdr-actions{display:flex;align-items:center;gap:10px}
-.btn-toggle{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:.8rem;color:var(--text3);font-family:inherit;transition:all .15s}
-.btn-toggle:hover{background:var(--border)}
-.badge-updated{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--text4);background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:3px 8px}
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) 0;position:sticky;top:0;z-index:100}
+.hdr-inner{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
+.hdr-brand{display:flex;align-items:center;gap:var(--s3);min-width:0}
+.hdr-logo{width:30px;height:30px;background:var(--accent);border-radius:var(--r-sm);flex-shrink:0;
+          display:grid;place-items:center;color:#fff;font-size:var(--fs-md);font-weight:700;letter-spacing:-.04em}
+.hdr-title{font-size:var(--fs-lg);font-weight:700;color:var(--text);letter-spacing:-.02em;line-height:1.25}
+.hdr-sub{font-size:var(--fs-sm);color:var(--text3);line-height:1.3}
+.hdr-actions{display:flex;align-items:center;gap:var(--s2)}
 
-/* ── Tabs ──────────────────────────────────────────────────────────────── */
+/* ── Controls. Every sibling control is the same height. ───────────────── */
+.btn-toggle,.btn-compare,select,input[type=text]{
+  height:var(--ctl-h);font-family:inherit;font-size:var(--fs-md);border-radius:var(--r-sm);
+  padding:0 var(--s3);border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.btn-toggle{cursor:pointer;color:var(--text2);white-space:nowrap}
+.btn-toggle:hover{background:var(--surface2)}
+select{cursor:pointer;padding-right:var(--s2)}
+.btn-compare{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;cursor:pointer;padding:0 var(--s4)}
+.btn-compare:hover:not(:disabled){filter:brightness(1.08)}
+.btn-compare:disabled{background:var(--surface2);border-color:var(--border);color:var(--text4);cursor:not-allowed}
+.badge-updated{font-size:var(--fs-sm);color:var(--text3);white-space:nowrap}
+
+/* ── Tabs. Weight never changes, so nothing shifts on selection. ───────── */
 .tabs-wrap{background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch}
-.tabs{display:flex;white-space:nowrap;padding:0 20px}
-.tab{padding:12px 18px;font-size:.85rem;font-weight:500;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;user-select:none}
+.tabs{display:flex;white-space:nowrap}
+.tab{padding:var(--s3) var(--s4);font-size:var(--fs-md);font-weight:600;color:var(--text3);cursor:pointer;
+     border-bottom:2px solid transparent;user-select:none;transition:color .12s,border-color .12s,background .12s}
 .tab:hover{color:var(--text);background:var(--surface2)}
-.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
 
-/* ── Main content ──────────────────────────────────────────────────────── */
-.main{padding:28px 0 60px}
+/* ── Main ──────────────────────────────────────────────────────────────── */
+.main{padding:var(--s5) 0 var(--s7)}
 .section{display:none}
 .section.active{display:block}
 
-/* ── Stat cards ────────────────────────────────────────────────────────── */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:22px}
-.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden}
-.stat::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%}
-.stat.green::before{background:var(--accent)}
-.stat.amber::before{background:var(--warn)}
-.stat.red::before{background:var(--danger)}
-.stat.blue::before{background:var(--info)}
-.stat.purple::before{background:var(--purple)}
-.stat-label{font-family:'JetBrains Mono',monospace;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:5px}
-.stat-value{font-size:1.55rem;font-weight:800;color:var(--text);letter-spacing:-.03em;line-height:1}
-.stat-sub{font-size:.72rem;color:var(--text4);margin-top:4px;font-family:'JetBrains Mono',monospace}
-.stat-trend{font-size:.72rem;margin-top:4px}
+/* ── Section header: title and the controls that act on it, one row. ───── */
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s4);
+          flex-wrap:wrap;margin-bottom:var(--s4)}
+.sec-head-text{min-width:0}
+.sec-title{font-size:var(--fs-xl);font-weight:700;color:var(--text);letter-spacing:-.02em;line-height:1.25}
+.sec-sub{font-size:var(--fs-md);color:var(--text3);max-width:76ch;margin-top:2px}
+.controls,.filters{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.filter-label{font-size:var(--fs-md);color:var(--text3);white-space:nowrap}
+.filter-group{display:flex;align-items:center;gap:var(--s2)}
+.cmp-bar{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;margin-bottom:var(--s4)}
+.cmp-bar select{min-width:190px}
+
+/* ── Stat cards. One border, no inner chrome, no decorative colour. ────── */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:var(--s3);margin-bottom:var(--s5)}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s3) var(--s4)}
+.stat-label{font-size:var(--fs-sm);color:var(--text3);margin-bottom:var(--s1)}
+.stat-value{font-size:var(--fs-2xl);font-weight:700;color:var(--text);letter-spacing:-.03em;line-height:1.1;overflow-wrap:anywhere}
+.stat-sub{font-size:var(--fs-sm);color:var(--text4);margin-top:var(--s1)}
+/* Colour here means direction, nothing else. */
+.stat-trend{font-size:var(--fs-sm);font-weight:600;margin-top:var(--s1)}
 .stat-trend.up{color:var(--danger)}
 .stat-trend.down{color:var(--accent)}
 
 /* ── Chart cards ───────────────────────────────────────────────────────── */
-.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);margin-bottom:var(--s3)}
 .charts.thirds{grid-template-columns:repeat(3,1fr)}
 .charts.full{grid-template-columns:1fr}
-.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
-.chart-title{font-size:.9rem;font-weight:600;color:var(--text);margin-bottom:2px}
-.chart-sub{font-size:.72rem;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:14px}
-.chart-wrap{position:relative}
-.chart-wrap canvas{max-height:300px}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s4)}
+.chart-title{font-size:var(--fs-md);font-weight:600;color:var(--text)}
+.chart-sub{font-size:var(--fs-sm);color:var(--text3);margin-bottom:var(--s3)}
+/* Fixed height reserves the space before the chart paints, so nothing jumps. */
+.chart-wrap{position:relative;height:var(--chart-h)}
+.charts.full .chart-wrap{height:var(--chart-h-full)}
+.chart-wrap canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
 
-/* ── Insight boxes ─────────────────────────────────────────────────────── */
-.insights{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-.insight{border-radius:8px;padding:12px 14px;font-size:.8rem;line-height:1.6;color:var(--text2)}
-.insight.find{background:var(--accent2);border:1px solid var(--accent)}
-.insight.warn{background:var(--warn2);border:1px solid var(--warn)}
-.insight.info{background:var(--info2);border:1px solid var(--info)}
+/* ── Insights: a tinted rule, not a second boxed container. ────────────── */
+.insights{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);margin-top:var(--s4)}
+.insight{border-radius:var(--r-sm);padding:var(--s3) var(--s4);font-size:var(--fs-md);line-height:1.6;
+         color:var(--text2);border-left:3px solid var(--border);background:var(--surface2)}
+.insight.find{border-left-color:var(--accent);background:var(--accent2)}
+.insight.warn{border-left-color:var(--warn);background:var(--warn2)}
+.insight.info{border-left-color:var(--info);background:var(--info2)}
 
-/* ── Filter row ────────────────────────────────────────────────────────── */
-.filters{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.filter-label{font-family:'JetBrains Mono',monospace;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text3)}
-select,input[type=range]{font-family:inherit;font-size:.82rem;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--text);padding:5px 8px;cursor:pointer}
-select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-offset:1px}
-.filter-group{display:flex;align-items:center;gap:6px}
+/* ── Tables ────────────────────────────────────────────────────────────── */
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:auto;margin-top:var(--s4);max-height:none}
+.tbl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s3);
+          flex-wrap:wrap;padding:var(--s4) var(--s4) var(--s3)}
+.tbl-title{font-size:var(--fs-md);font-weight:600;color:var(--text)}
+.tbl-sub{font-size:var(--fs-sm);color:var(--text3);margin-top:2px}
+.tbl-actions{display:flex;align-items:center;gap:var(--s2)}
 
-/* ── Table ─────────────────────────────────────────────────────────────── */
-.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:auto;margin-top:16px}
-.tbl-title{padding:14px 18px 0;font-size:.9rem;font-weight:600;color:var(--text)}
-.tbl-sub{padding:0 18px 12px;font-size:.72rem;color:var(--text3);font-family:'JetBrains Mono',monospace}
+/* A row you can open says so before you hover it. */
+.dept-clickable{cursor:pointer}
+.dept-clickable td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.dept-clickable:hover td{background:var(--accent2)}
+.dept-clickable:focus-visible{outline:2px solid var(--info);outline-offset:-2px}
 
-/* ── Source footer ─────────────────────────────────────────────────────── */
-.source-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 22px;margin-top:28px}
-.source-title{font-size:.9rem;font-weight:600;color:var(--text);margin-bottom:12px}
-.source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.source-item .source-cat{font-family:'JetBrains Mono',monospace;font-size:.65rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:4px}
-.source-item a{font-size:.78rem;color:var(--accent)}
-.source-item .source-note{font-size:.7rem;color:var(--text4);margin-top:3px}
-.source-footer{margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:.72rem;color:var(--text4);font-family:'JetBrains Mono',monospace}
+/* Show more. Long tables start short. */
+.show-more{display:block;width:100%;border:none;border-top:1px solid var(--border);background:var(--surface);
+           color:var(--accent);font-family:inherit;font-size:var(--fs-md);font-weight:600;
+           padding:var(--s3);cursor:pointer}
+.show-more:hover{background:var(--surface2)}
+tr.is-hidden{display:none}
 
-/* ── Loading / error ───────────────────────────────────────────────────── */
-#loading{display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;gap:12px;color:var(--text3)}
-.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+/* ── Sources: a closing note, not another card. ────────────────────────── */
+.source-box{border-top:1px solid var(--border);padding-top:var(--s5);margin-top:var(--s6)}
+.source-title{font-size:var(--fs-md);font-weight:600;color:var(--text);margin-bottom:var(--s3)}
+.source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--s4)}
+.source-item .source-cat{font-size:var(--fs-sm);font-weight:600;color:var(--text2);margin-bottom:2px}
+.source-item a{font-size:var(--fs-sm)}
+.source-item .source-note{font-size:var(--fs-sm);color:var(--text4);margin-top:2px}
+.source-footer{margin-top:var(--s4);font-size:var(--fs-sm);color:var(--text4)}
+
+/* ── Loading: one skeleton shaped like the page it becomes. ────────────── */
+#loading{display:block}
+.skel-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:var(--s3);margin-bottom:var(--s5)}
+.skel-charts{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.skel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);position:relative;overflow:hidden}
+.skel-stat{height:92px}
+.skel-chart{height:calc(var(--chart-h) + 76px)}
+.skel::after{content:'';position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,var(--surface2),transparent);animation:shimmer 1.4s infinite}
+@keyframes shimmer{100%{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.skel::after{animation:none}}
+.spinner{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--accent);
+         border-radius:50%;animation:spin .7s linear infinite;margin:var(--s6) auto}
 @keyframes spin{to{transform:rotate(360deg)}}
-#error-banner{display:none;background:var(--danger2);border:1px solid var(--danger);border-radius:var(--radius);padding:14px 18px;margin-bottom:20px;color:var(--danger);font-size:.85rem}
+#error-banner{display:none;background:var(--danger2);border-left:3px solid var(--danger);border-radius:var(--r-sm);
+              padding:var(--s3) var(--s4);margin-bottom:var(--s4);color:var(--danger);font-size:var(--fs-md)}
 
-/* ── Section header ────────────────────────────────────────────────────── */
-.sec-title{font-size:1.15rem;font-weight:700;color:var(--text);letter-spacing:-.02em;margin-bottom:2px}
-.sec-sub{font-size:.78rem;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:18px}
-
-/* ── Department drill-down modal ──────────────────────────────────────── */
-.drill-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
-.drill-overlay.open{display:flex}
-.drill-modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;width:100%;max-width:900px;max-height:90vh;overflow-y:auto;padding:0;box-shadow:0 12px 48px rgba(0,0,0,0.25)}
-.drill-hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:1;border-radius:14px 14px 0 0}
-.drill-hdr h2{font-size:1.1rem;font-weight:700;color:var(--text);margin:0}
-.drill-close{background:var(--surface2);border:1px solid var(--border);border-radius:7px;width:32px;height:32px;cursor:pointer;font-size:1rem;color:var(--text3);display:grid;place-items:center}
-.drill-close:hover{background:var(--border)}
-.drill-body{padding:18px 22px 24px}
-.drill-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
-.drill-charts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
-.drill-charts canvas{max-height:260px}
-.drill-tbl{margin-top:12px;overflow-x:auto}
-.drill-tbl table{font-size:.8rem}
-.drill-tbl th{font-size:.7rem}
-@media(max-width:700px){.drill-charts{grid-template-columns:1fr}}
-
-/* ── Clickable department rows ───────────────────────────────────────── */
-.dept-clickable{cursor:pointer;transition:background .1s}
-.dept-clickable:hover td{background:var(--accent2) !important}
-
-/* ── Per-capita badge ────────────────────────────────────────────────── */
-.percap-row{display:flex;align-items:center;gap:8px;margin-top:6px}
-.percap-badge{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--info);background:var(--info2);border:1px solid var(--info);border-radius:5px;padding:2px 7px}
-
-/* ── Department comparison ───────────────────────────────────────────── */
-.cmp-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
-.cmp-bar select{min-width:180px}
-.btn-compare{background:var(--info);color:#fff;border:none;border-radius:7px;padding:7px 16px;font-size:.82rem;font-family:inherit;font-weight:600;cursor:pointer;transition:opacity .15s}
-.btn-compare:hover{opacity:.85}
-.btn-compare:disabled{opacity:.4;cursor:not-allowed}
-.cmp-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
-.cmp-overlay.open{display:flex}
-.cmp-modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;width:100%;max-width:1050px;max-height:90vh;overflow-y:auto;padding:0;box-shadow:0 12px 48px rgba(0,0,0,0.25)}
-.cmp-hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:1;border-radius:14px 14px 0 0}
-.cmp-hdr h2{font-size:1.1rem;font-weight:700;color:var(--text);margin:0}
-.cmp-body{padding:18px 22px 24px}
-.cmp-side{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.cmp-col{display:flex;flex-direction:column;gap:12px}
-.cmp-col-title{font-size:.95rem;font-weight:700;color:var(--text);padding:8px 12px;border-radius:8px;text-align:center}
-.cmp-col-title.a{background:var(--accent2);border:1px solid var(--accent)}
-.cmp-col-title.b{background:var(--info2);border:1px solid var(--info)}
-.cmp-chart-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-.cmp-chart-row canvas{max-height:240px}
-.cmp-tbl{margin-top:14px;overflow-x:auto}
-.cmp-tbl table{font-size:.8rem}
-.cmp-tbl th{font-size:.7rem}
-.cmp-metric-row{display:grid;grid-template-columns:1fr auto 1fr;gap:0;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)}
+/* ── Modals ────────────────────────────────────────────────────────────── */
+.drill-overlay,.cmp-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;
+                            display:none;align-items:center;justify-content:center;padding:var(--s4)}
+.drill-overlay.open,.cmp-overlay.open{display:flex}
+.drill-modal,.cmp-modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+                        width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-modal)}
+.drill-modal{max-width:960px}
+.cmp-modal{max-width:1100px}
+.drill-hdr,.cmp-hdr{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);
+                    padding:var(--s4) var(--s5);border-bottom:1px solid var(--border);
+                    position:sticky;top:0;background:var(--surface);z-index:2;border-radius:var(--r-lg) var(--r-lg) 0 0}
+.drill-hdr h2,.cmp-hdr h2{font-size:var(--fs-xl);font-weight:700;color:var(--text);letter-spacing:-.02em}
+.drill-close{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);
+             width:var(--ctl-h);height:var(--ctl-h);cursor:pointer;font-size:var(--fs-lg);color:var(--text3);
+             display:grid;place-items:center;flex-shrink:0}
+.drill-close:hover{background:var(--surface2)}
+.drill-body,.cmp-body{padding:var(--s5)}
+.drill-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--s2);margin-bottom:var(--s4)}
+.drill-charts,.cmp-chart-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);margin-bottom:var(--s3)}
+.drill-tbl,.cmp-tbl{margin-top:var(--s4);overflow-x:auto;border:1px solid var(--border);border-radius:var(--r)}
+.cmp-side{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+.cmp-col{display:flex;flex-direction:column;gap:var(--s3)}
+.cmp-col-title{font-size:var(--fs-md);font-weight:600;color:var(--text);padding:var(--s2) var(--s3);
+               border-radius:var(--r-sm);text-align:center}
+.cmp-col-title.a{background:var(--accent2);border-left:3px solid var(--accent)}
+.cmp-col-title.b{background:var(--info2);border-left:3px solid var(--info)}
+.cmp-metric-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+                padding:var(--s1) 0;border-bottom:1px solid var(--border)}
 .cmp-metric-row:last-child{border-bottom:none}
-.cmp-val{font-weight:700;font-size:.9rem;padding:6px 10px}
-.cmp-val.left{text-align:right;color:var(--accent)}
-.cmp-val.right{text-align:left;color:var(--info)}
-.cmp-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);text-align:center;padding:4px 8px;white-space:nowrap;font-family:'JetBrains Mono',monospace}
-.cmp-winner{font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+/* Weight is constant between winner and loser, so the number never moves. */
+.cmp-val{font-weight:600;font-size:var(--fs-lg);padding:var(--s2) var(--s3);font-variant-numeric:tabular-nums}
+.cmp-val.left{text-align:right;color:var(--text2)}
+.cmp-val.right{text-align:left;color:var(--text2)}
+.cmp-label{font-size:var(--fs-sm);color:var(--text3);text-align:center;padding:var(--s1) var(--s2);white-space:nowrap}
+.cmp-winner{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.cmp-val.left.cmp-winner{color:var(--accent)}
+.cmp-val.right.cmp-winner{color:var(--info)}
 
-/* ── Responsive ────────────────────────────────────────────────────────── */
-@media(max-width:700px){
-  .charts,.charts.thirds{grid-template-columns:1fr}
-  .insights{grid-template-columns:1fr}
-  .stats{grid-template-columns:repeat(2,1fr)}
-  .tab{padding:10px 12px;font-size:.8rem}
-  .drill-modal{max-width:100%;border-radius:10px}
-  .cmp-modal{max-width:100%;border-radius:10px}
-  .cmp-side,.cmp-chart-row{grid-template-columns:1fr}
+/* ── Responsive: 1440 / 1280 / 1024 / 768 / 390 ────────────────────────── */
+@media(max-width:1200px){
+  .charts.thirds{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:980px){
+  .charts,.charts.thirds,.insights,.drill-charts,.cmp-chart-row,.cmp-side,.skel-charts{grid-template-columns:1fr}
+  .charts.full .chart-wrap,.chart-wrap{height:var(--chart-h)}
+  .sec-head{align-items:flex-start}
+}
+@media(max-width:640px){
+  .stats,.skel-stats{grid-template-columns:repeat(2,1fr)}
+  .main{padding:var(--s4) 0 var(--s6)}
+  .tab{padding:var(--s3)}
+  .drill-body,.cmp-body,.drill-hdr,.cmp-hdr{padding:var(--s4)}
   .cmp-metric-row{grid-template-columns:1fr;text-align:center}
   .cmp-val.left,.cmp-val.right{text-align:center}
+  .hdr-sub{display:none}
+}
+@media(max-width:420px){
+  .stats,.skel-stats{grid-template-columns:1fr}
+  .controls,.filters{width:100%}
+  .controls select,.filters select{flex:1}
 }
 </style>
 </head>
@@ -234,10 +294,10 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
 <header class="hdr">
   <div class="wrapper hdr-inner">
     <div class="hdr-brand">
-      <div class="hdr-logo">💰</div>
+      <div class="hdr-logo" aria-hidden="true">CP</div>
       <div>
-        <div class="hdr-title">San José Budget Intelligence</div>
-        <div class="hdr-sub">Employee Compensation · 2018–2024 · data.sanjoseca.gov</div>
+        <div class="hdr-title">Civic Pay</div>
+        <div class="hdr-sub" id="hdr-sub">Municipal employee compensation from official city open data</div>
       </div>
     </div>
     <div class="hdr-actions">
@@ -265,9 +325,15 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
 <main class="main">
   <div class="wrapper">
 
-    <div id="loading">
-      <div class="spinner"></div>
-      <span>Loading compensation data…</span>
+    <div id="loading" role="status" aria-label="Loading compensation data">
+      <div class="skel-stats">
+        <div class="skel skel-stat"></div><div class="skel skel-stat"></div>
+        <div class="skel skel-stat"></div><div class="skel skel-stat"></div>
+        <div class="skel skel-stat"></div>
+      </div>
+      <div class="skel-charts">
+        <div class="skel skel-chart"></div><div class="skel skel-chart"></div>
+      </div>
     </div>
 
     <div id="error-banner"></div>
@@ -275,16 +341,16 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
     <!-- ── Overview ─────────────────────────────────────────────────── -->
     <section class="section" id="sec-overview">
 
-      <!-- Filters -->
-      <div class="filters">
-        <span class="filter-label">Year</span>
-        <div class="filter-group">
+      <div class="sec-head">
+        <div class="sec-head-text">
+          <h2 class="sec-title">San José Compensation Overview</h2>
+          <p class="sec-sub" id="ov-sub">Employee compensation is typically 75–80% of the City operating budget</p>
+        </div>
+        <div class="controls">
+          <label class="filter-label" for="yr-select">Year</label>
           <select id="yr-select"></select>
         </div>
       </div>
-
-      <div class="sec-title">City Compensation Spending Overview</div>
-      <div class="sec-sub" id="ov-sub">Employee compensation is typically 75–80% of the City operating budget</div>
 
       <div class="stats" id="ov-stats"></div>
 
@@ -314,28 +380,31 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
 
     <!-- ── Departments ───────────────────────────────────────────────── -->
     <section class="section" id="sec-depts">
-      <div class="filters">
-        <span class="filter-label">Year</span>
-        <select id="dept-yr-select"></select>
-        <span class="filter-label" style="margin-left:10px">Sort by</span>
-        <select id="dept-sort">
-          <option value="total_spend">Total Spend</option>
-          <option value="total_ot">Overtime</option>
-          <option value="ot_rate">OT Rate</option>
-          <option value="avg_comp">Avg Compensation</option>
-          <option value="headcount">Headcount</option>
-        </select>
+      <div class="sec-head">
+        <div class="sec-head-text">
+          <h2 class="sec-title">Department-Level Spending Analysis</h2>
+          <p class="sec-sub">Compare spending, headcount and cost per employee across departments. Select any row to open its full history.</p>
+        </div>
+        <div class="controls">
+          <label class="filter-label" for="dept-yr-select">Year</label>
+          <select id="dept-yr-select"></select>
+          <label class="filter-label" for="dept-sort">Sort by</label>
+          <select id="dept-sort">
+            <option value="total_spend">Total Spend</option>
+            <option value="total_ot">Overtime</option>
+            <option value="ot_rate">OT Rate</option>
+            <option value="avg_comp">Avg Compensation</option>
+            <option value="headcount">Headcount</option>
+          </select>
+        </div>
       </div>
 
-      <div class="sec-title">Department-Level Spending Analysis</div>
-      <div class="sec-sub">Compare spending, headcount, and cost-per-employee across departments</div>
-
       <div class="cmp-bar">
-        <span class="filter-label">Compare</span>
+        <label class="filter-label" for="cmp-dept-a">Compare</label>
         <select id="cmp-dept-a"><option value="">Select department…</option></select>
-        <span style="color:var(--text3);font-size:.82rem">vs</span>
+        <span class="filter-label">vs</span>
         <select id="cmp-dept-b"><option value="">Select department…</option></select>
-        <button class="btn-compare" id="btn-compare" disabled onclick="openCompare()">Compare ↔</button>
+        <button class="btn-compare" id="btn-compare" disabled onclick="openCompare()">Compare</button>
       </div>
 
       <div class="stats" id="dept-stats"></div>
@@ -361,14 +430,14 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
       </div>
 
       <div class="tbl-wrap">
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px 0;flex-wrap:wrap;gap:8px">
+        <div class="tbl-head">
           <div>
-            <div class="tbl-title" style="padding:0">All Departments</div>
-            <div class="tbl-sub" id="dept-tbl-sub" style="padding:0 0 8px"></div>
+            <div class="tbl-title">All Departments</div>
+            <div class="tbl-sub" id="dept-tbl-sub"></div>
           </div>
-          <div style="display:flex;gap:8px;align-items:center">
-            <input type="text" id="dept-search" placeholder="Filter departments…" style="font-size:.8rem;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--text);min-width:160px">
-            <button class="btn-toggle" onclick="exportDeptCSV()" title="Download as CSV">📥 CSV</button>
+          <div class="tbl-actions">
+            <input type="text" id="dept-search" placeholder="Filter departments…" aria-label="Filter departments" style="min-width:170px">
+            <button class="btn-toggle" onclick="exportDeptCSV()">Export CSV</button>
           </div>
         </div>
         <table id="dept-table">
@@ -380,13 +449,16 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
 
     <!-- ── Overtime ──────────────────────────────────────────────────── -->
     <section class="section" id="sec-overtime">
-      <div class="filters">
-        <span class="filter-label">Year</span>
-        <select id="ot-yr-select"></select>
+      <div class="sec-head">
+        <div class="sec-head-text">
+          <h2 class="sec-title">Overtime Spending and Budget Waste</h2>
+          <p class="sec-sub">Overtime is the most controllable large cost in the budget, so it helps to know where it concentrates.</p>
+        </div>
+        <div class="controls">
+          <label class="filter-label" for="ot-yr-select">Year</label>
+          <select id="ot-yr-select"></select>
+        </div>
       </div>
-
-      <div class="sec-title">Overtime Spending &amp; Budget Waste</div>
-      <div class="sec-sub">Overtime is the #1 controllable budget cost — where is it concentrated?</div>
 
       <div class="stats" id="ot-stats"></div>
 
@@ -404,8 +476,12 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
       </div>
 
       <div class="tbl-wrap">
-        <div class="tbl-title">Extreme Overtime Cases</div>
-        <div class="tbl-sub" id="ot-extreme-sub">Employees where overtime exceeds base pay</div>
+        <div class="tbl-head">
+          <div>
+            <div class="tbl-title">Extreme Overtime Cases</div>
+            <div class="tbl-sub" id="ot-extreme-sub">Employees where overtime exceeds base pay</div>
+          </div>
+        </div>
         <table id="ot-table">
           <thead><tr><th>Name</th><th>Department</th><th>Title</th><th>Base Pay</th><th>Overtime</th><th>Total Comp</th><th>OT Ratio</th></tr></thead>
           <tbody></tbody>
@@ -417,8 +493,12 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
 
     <!-- ── Trends ────────────────────────────────────────────────────── -->
     <section class="section" id="sec-trends">
-      <div class="sec-title">Year-over-Year Spending Trends</div>
-      <div class="sec-sub">Tracking compensation growth, headcount changes, and cost escalation</div>
+      <div class="sec-head">
+        <div class="sec-head-text">
+          <h2 class="sec-title">Year-over-Year Spending Trends</h2>
+          <p class="sec-sub">Tracking compensation growth, headcount changes and cost escalation across all years.</p>
+        </div>
+      </div>
 
       <div class="stats" id="tr-stats"></div>
 
@@ -460,13 +540,16 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
 
     <!-- ── Top Earners ───────────────────────────────────────────────── -->
     <section class="section" id="sec-earners">
-      <div class="filters">
-        <span class="filter-label">Year</span>
-        <select id="earn-yr-select"></select>
+      <div class="sec-head">
+        <div class="sec-head-text">
+          <h2 class="sec-title" id="earn-title">Top Earners</h2>
+          <p class="sec-sub">Highest total compensation packages in the city workforce.</p>
+        </div>
+        <div class="controls">
+          <label class="filter-label" for="earn-yr-select">Year</label>
+          <select id="earn-yr-select"></select>
+        </div>
       </div>
-
-      <div class="sec-title" id="earn-title">Top Earners</div>
-      <div class="sec-sub">Highest total compensation packages in the city workforce</div>
 
       <div class="stats" id="earn-stats"></div>
 
@@ -479,12 +562,14 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
       </div>
 
       <div class="tbl-wrap">
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px 0;flex-wrap:wrap;gap:8px">
+        <div class="tbl-head">
           <div>
-            <div style="font-size:.9rem;font-weight:600;color:var(--text)">Top 25 by Total Cash Compensation</div>
-            <div class="tbl-sub" id="earn-tbl-sub" style="padding:0 0 8px">Includes base pay, overtime, and other cash</div>
+            <div class="tbl-title">Top 25 by Total Cash Compensation</div>
+            <div class="tbl-sub" id="earn-tbl-sub">Includes base pay, overtime and other cash</div>
           </div>
-          <button class="btn-toggle" onclick="exportEarnCSV()" title="Download as CSV">📥 CSV</button>
+          <div class="tbl-actions">
+            <button class="btn-toggle" onclick="exportEarnCSV()">Export CSV</button>
+          </div>
         </div>
         <table id="earn-table">
           <thead><tr><th>#</th><th>Name</th><th>Department</th><th>Title</th><th>Total Comp</th><th>Base Pay</th><th>Overtime</th><th>Benefits</th></tr></thead>
@@ -495,21 +580,28 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
 
     <!-- ── Regional Comparison ──────────────────────────────────────── -->
     <section class="section" id="sec-regional">
-      <div class="sec-title">Regional Compensation Comparison</div>
-      <div class="sec-sub" id="reg-sub">Comparing San Jose employee compensation with other major cities using official open data</div>
+      <div class="sec-head">
+        <div class="sec-head-text">
+          <h2 class="sec-title">City Compensation Comparison</h2>
+          <p class="sec-sub" id="reg-sub">Comparing municipal employee compensation across cities, each from that city's own official open data portal.</p>
+        </div>
+        <div class="controls" id="reg-controls" hidden>
+          <label class="filter-label" for="reg-yr-select">Year</label>
+          <select id="reg-yr-select"></select>
+        </div>
+      </div>
 
-      <div id="reg-loading" style="text-align:center;padding:40px;color:var(--text3)">
-        Loading regional data…
+      <div id="reg-loading">
+        <div class="skel-stats">
+          <div class="skel skel-stat"></div><div class="skel skel-stat"></div>
+          <div class="skel skel-stat"></div><div class="skel skel-stat"></div>
+        </div>
+        <div class="skel-charts">
+          <div class="skel skel-chart"></div><div class="skel skel-chart"></div>
+        </div>
       </div>
 
       <div id="reg-content" style="display:none">
-        <div class="filters">
-          <span class="filter-label">Year</span>
-          <div class="filter-group">
-            <select id="reg-yr-select"></select>
-          </div>
-        </div>
-
         <div class="stats" id="reg-stats"></div>
 
         <div class="charts">
@@ -538,26 +630,25 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
           </div>
         </div>
 
-        <div class="charts full">
+        <div class="charts">
           <div class="chart-card">
             <div class="chart-title">Spending Trend by City</div>
             <div class="chart-sub">Total compensation cost over time</div>
-            <div class="chart-wrap" style="height:320px"><canvas id="ch-reg-trend"></canvas></div>
+            <div class="chart-wrap"><canvas id="ch-reg-trend"></canvas></div>
           </div>
-        </div>
-
-        <div class="charts full">
           <div class="chart-card">
             <div class="chart-title">Average Compensation Trend</div>
             <div class="chart-sub">Per-employee total wages by city over time</div>
-            <div class="chart-wrap" style="height:320px"><canvas id="ch-reg-avg-trend"></canvas></div>
+            <div class="chart-wrap"><canvas id="ch-reg-avg-trend"></canvas></div>
           </div>
         </div>
 
         <div class="tbl-wrap">
-          <div style="padding:14px 18px 0">
-            <div style="font-size:.9rem;font-weight:600;color:var(--text)">City-by-City Comparison</div>
-            <div class="tbl-sub" id="reg-tbl-sub">All figures from State Controller data</div>
+          <div class="tbl-head">
+            <div>
+              <div class="tbl-title">City-by-City Comparison</div>
+              <div class="tbl-sub" id="reg-tbl-sub">Figures from each city's official open data portal</div>
+            </div>
           </div>
           <table id="reg-table">
             <thead><tr><th>City</th><th>Employees</th><th>Total Spend</th><th>Avg Comp</th><th>Per Capita</th><th>Emp/1K Residents</th><th>OT Rate</th></tr></thead>
@@ -575,32 +666,32 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
 
     <!-- ── Source footer ─────────────────────────────────────────────── -->
     <div class="source-box">
-      <div class="source-title">📂 Data Sources</div>
+      <div class="source-title">Data Sources</div>
       <div class="source-grid">
         <div class="source-item">
-          <div class="source-cat">💰 Employee Compensation</div>
+          <div class="source-cat">San José compensation</div>
           <a href="https://data.sanjoseca.gov/dataset/employee-compensation-plan" target="_blank">data.sanjoseca.gov — Employee Compensation Plan</a>
           <div class="source-note">2018–2024 · CSV · Finance Department · CC0 licensed</div>
         </div>
         <div class="source-item">
-          <div class="source-cat">📊 Budget Transparency</div>
+          <div class="source-cat">Budget transparency</div>
           <a href="https://sanjoseca.opengov.com/transparency" target="_blank">sanjoseca.opengov.com</a>
           <div class="source-note">Interactive budget &amp; financial visualization</div>
         </div>
         <div class="source-item">
-          <div class="source-cat">📄 Budget Documents</div>
+          <div class="source-cat">Budget documents</div>
           <a href="https://www.sanjoseca.gov/your-government/departments-offices/office-of-the-city-manager/budget/budget-documents" target="_blank">sanjoseca.gov — Budget Documents</a>
           <div class="source-note">Adopted operating &amp; capital budgets · PDF</div>
         </div>
         <div class="source-item">
-          <div class="source-cat">👥 Population Estimates</div>
+          <div class="source-cat">Population estimates</div>
           <a href="https://data.census.gov/table/ACSDP1Y2023.DP05" target="_blank">US Census Bureau — ACS 1-Year Estimates</a>
           <div class="source-note">City population estimates 2018–2023 · Used for per-capita calculations</div>
         </div>
         <div class="source-item">
-          <div class="source-cat">🌉 San Francisco Compensation</div>
-          <a href="https://data.sfgov.org/d/88g8-5mnd" target="_blank">data.sfgov.org — Employee Compensation</a>
-          <div class="source-note">2013–2025 · Socrata API · PDDL licensed · Used for regional comparison</div>
+          <div class="source-cat">San Francisco compensation</div>
+          <a href="https://data.sf.gov/City-Management-and-Ethics/Employee-Compensation/88g8-5mnd" target="_blank">data.sf.gov — Employee Compensation</a>
+          <div class="source-note">2018–2025 · Socrata API · Used for the city comparison</div>
         </div>
       </div>
       <div class="source-footer">All data: CC0 Licensed · Static dashboard — data refreshed weekly · <a href="https://data.sanjoseca.gov/dataset" target="_blank">Browse all 170 datasets →</a></div>
@@ -708,6 +799,15 @@ const fmt = v => {
   return '$' + v.toLocaleString();
 };
 const fmtPct = v => (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+/* Axis ticks only: compact, unit-free. Tooltips still carry the exact figure. */
+const tickAbbrev = v => {
+  if (typeof v !== 'number') return v;
+  const a = Math.abs(v);
+  if (a >= 1e9) return (v / 1e9).toFixed(a >= 1e10 ? 0 : 1) + 'B';
+  if (a >= 1e6) return (v / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M';
+  if (a >= 1e4) return Math.round(v / 1e3) + 'K';
+  return v.toLocaleString();
+};
 const pctChange = (a, b) => b > 0 ? (a - b) / b * 100 : 0;
 
 function stat(label, value, sub, color = 'green', trend = null) {
@@ -771,7 +871,7 @@ function updateChartColors() {
 function baseOptions(cc) {
   return {
     responsive: true,
-    maintainAspectRatio: true,
+    maintainAspectRatio: false,
     plugins: {
       legend: { labels: { color: cc.text3, font: { size: 11, family: 'Inter' } } },
       tooltip: {
@@ -784,21 +884,60 @@ function baseOptions(cc) {
       }
     },
     scales: {
-      x: { ticks: { color: cc.text3, font: { size: 11 } }, grid: { color: cc.grid } },
-      y: { ticks: { color: cc.text3, font: { size: 11 } }, grid: { color: cc.grid } },
+      /* Category axes keep their labels; only value axes get abbreviated. */
+      x: { ticks: { color: cc.text3, font: { size: 11 }, autoSkip: false, callback(v) { return this.type === 'category' ? this.getLabelForValue(v) : tickAbbrev(v); } }, grid: { color: cc.grid } },
+      y: { ticks: { color: cc.text3, font: { size: 11 }, autoSkip: false, callback(v) { return this.type === 'category' ? this.getLabelForValue(v) : tickAbbrev(v); } }, grid: { color: cc.grid } },
     }
   };
 }
 
 /* ── Tab navigation ─────────────────────────────────────────────────── */
+function activateTab(name, updateHash) {
+  const tab = document.querySelector('.tab[data-section="' + name + '"]');
+  const sec = $('sec-' + name);
+  if (!tab || !sec) return false;
+  document.querySelectorAll('.tab').forEach(x => { x.classList.remove('active'); x.setAttribute('aria-selected', 'false'); });
+  document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
+  tab.classList.add('active');
+  tab.setAttribute('aria-selected', 'true');
+  sec.classList.add('active');
+  if (updateHash && location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
+  Object.values(charts).forEach(c => { try { c.resize(); } catch {} });
+  return true;
+}
 document.querySelectorAll('.tab').forEach(t => {
-  t.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
-    document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
-    t.classList.add('active');
-    $('sec-' + t.dataset.section).classList.add('active');
+  t.setAttribute('role', 'tab');
+  t.setAttribute('aria-selected', t.classList.contains('active') ? 'true' : 'false');
+  t.tabIndex = 0;
+  t.addEventListener('click', () => activateTab(t.dataset.section, true));
+  t.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateTab(t.dataset.section, true); }
   });
 });
+window.addEventListener('hashchange', () => activateTab(location.hash.slice(1) || 'overview', false));
+
+/* ── Show more: long tables open short and expand in place. ───────────── */
+function applyShowMore(tableId, visible) {
+  const table = $(tableId);
+  if (!table) return;
+  const rows = [...table.querySelectorAll('tbody tr')];
+  const wrap = table.closest('.tbl-wrap') || table.parentElement;
+  const existing = wrap.querySelector('.show-more[data-for="' + tableId + '"]');
+  if (existing) existing.remove();
+  if (rows.length <= visible) return;
+  rows.forEach((r, i) => r.classList.toggle('is-hidden', i >= visible));
+  const btn = document.createElement('button');
+  btn.className = 'show-more';
+  btn.dataset.for = tableId;
+  btn.type = 'button';
+  btn.textContent = 'Show all ' + rows.length + ' rows';
+  btn.addEventListener('click', () => {
+    const collapsed = rows.some(r => r.classList.contains('is-hidden'));
+    rows.forEach((r, i) => r.classList.toggle('is-hidden', collapsed ? false : i >= visible));
+    btn.textContent = collapsed ? 'Show fewer rows' : 'Show all ' + rows.length + ' rows';
+  });
+  wrap.appendChild(btn);
+}
 
 /* ── Data ────────────────────────────────────────────────────────────── */
 async function loadData() {
@@ -826,14 +965,14 @@ function renderOverview(data, year) {
   const otPct = yr.total_base > 0 ? yr.total_ot / yr.total_base * 100 : 0;
 
   const perCap = fmtPerCap(yr.total_spend, yr.year);
-  const perCapStr = perCap ? '$' + perCap.toLocaleString() + '/resident' : '';
+  const perCapStr = perCap ? '$' + perCap.toLocaleString() : '';
   $('ov-stats').innerHTML =
-    stat('💵 Total Spending', fmt(yr.total_spend), `${yr.headcount.toLocaleString()} employees`, 'green', spendChange) +
-    stat('🏦 Cash Compensation', fmt(yr.total_cash), 'base + OT + other cash', 'blue') +
-    stat('⏰ Overtime Spending', fmt(yr.total_ot), `${otPct.toFixed(1)}% of base pay`, 'red', otChange) +
-    stat('🏥 Total Benefits', fmt(yr.total_benefits), 'medical + retirement + misc', 'purple') +
-    stat('👤 Avg Total Cost', fmt(Math.round(yr.total_spend / yr.headcount)), 'per employee (cash + benefits)', 'amber') +
-    stat('🏘️ Per Resident', perCapStr || 'N/A', 'total comp spend / SJ population', 'blue');
+    stat('Total Spending', fmt(yr.total_spend), `${yr.headcount.toLocaleString()} employees`, 'green', spendChange) +
+    stat('Cash Compensation', fmt(yr.total_cash), 'base + OT + other cash', 'blue') +
+    stat('Overtime Spending', fmt(yr.total_ot), `${otPct.toFixed(1)}% of base pay`, 'red', otChange) +
+    stat('Total Benefits', fmt(yr.total_benefits), 'medical + retirement + misc', 'purple') +
+    stat('Avg Total Cost', fmt(Math.round(yr.total_spend / yr.headcount)), 'per employee (cash + benefits)', 'amber') +
+    stat('Cost Per Resident', perCapStr || 'N/A', 'total comp spend / SJ population', 'blue');
 
   $('ov-sub').textContent = `Employee compensation data for ${year} — ${yr.headcount.toLocaleString()} employees`;
   $('ov-dept-sub').textContent = `${year} — including cash compensation + benefits`;
@@ -854,7 +993,7 @@ function renderOverview(data, year) {
   mkChart('ch-cashbene', {
     type: 'doughnut',
     data: { labels: ['Cash Compensation', 'Benefits'], datasets: [{ data: [yr.total_cash, yr.total_benefits], backgroundColor: [cc.accent, cc.purple], borderWidth: 0 }] },
-    options: { ...baseOptions(cc), cutout: '55%', plugins: { ...baseOptions(cc).plugins,
+    options: { ...baseOptions(cc), scales: {}, cutout: '55%', plugins: { ...baseOptions(cc).plugins,
       tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)}` } } } }
   });
 
@@ -883,9 +1022,9 @@ function renderDepts(data, year, sortKey) {
   const worstOT = [...depts].sort((a, b) => b.ot_rate - a.ot_rate)[0] || {};
 
   $('dept-stats').innerHTML =
-    stat('🏛 Largest Department', fmt(topDept.total_spend || 0), topDept.dept || '', 'green') +
-    stat('⏰ Highest OT Rate', (worstOT.ot_rate || 0).toFixed(1) + '%', worstOT.dept || '', 'red') +
-    stat('📊 Departments', String(depts.length), `${depts.reduce((s, d) => s + d.headcount, 0).toLocaleString()} total employees`, 'blue');
+    stat('Largest Department', fmt(topDept.total_spend || 0), topDept.dept || '', 'green') +
+    stat('Highest OT Rate', (worstOT.ot_rate || 0).toFixed(1) + '%', worstOT.dept || '', 'red') +
+    stat('Departments', String(depts.length), `${depts.reduce((s, d) => s + d.headcount, 0).toLocaleString()} total employees`, 'blue');
 
   $('dept-tbl-sub').textContent = `${year} — sorted by ${sortKey.replace(/_/g, ' ')}`;
 
@@ -938,10 +1077,10 @@ function renderOvertime(data, year) {
   const extremeCost = extreme.reduce((s, e) => s + e.overtime, 0);
 
   $('ot-stats').innerHTML =
-    stat('💸 Total Overtime', fmt(yr.total_ot), 'across all departments', 'red', otChange) +
-    stat('📊 OT as % of Base', otPct.toFixed(1) + '%', 'city-wide average', 'amber') +
-    stat('🚨 Extreme OT Cases', extreme.length.toString(), 'OT exceeds base pay', 'red') +
-    stat('🔥 Extreme OT Cost', fmt(extremeCost), 'potential inefficiency', 'red');
+    stat('Total Overtime', fmt(yr.total_ot), 'across all departments', 'red', otChange) +
+    stat('OT as % of Base', otPct.toFixed(1) + '%', 'city-wide average', 'amber') +
+    stat('Extreme OT Cases', extreme.length.toString(), 'OT exceeds base pay', 'red') +
+    stat('Extreme OT Cost', fmt(extremeCost), 'potential inefficiency', 'red');
 
   $('ot-dept-sub').textContent = `${year} — top overtime spending departments`;
 
@@ -984,6 +1123,7 @@ function renderOvertime(data, year) {
     <td>${fmt(e.total_comp)}</td>
     <td>${e.base_pay > 0 ? (e.overtime / e.base_pay).toFixed(2) + '×' : 'N/A'}</td>
   </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--text3)">No extreme overtime cases this year</td></tr>';
+  applyShowMore('ot-table', 10);
 
   $('ot-insights').innerHTML =
     insight(`<strong>${extreme.length}</strong> employees earned more in overtime than their base salary, costing <strong>${fmt(extremeCost)}</strong>. This signals chronic understaffing — hiring staff at base pay rates would likely cost less.`, 'warn') +
@@ -1000,9 +1140,9 @@ function renderTrends(data) {
   const cpeGrowth = pctChange(last.total_spend / last.headcount, first.total_spend / first.headcount);
 
   $('tr-stats').innerHTML =
-    stat(`📈 Total Growth (${first.year}–${last.year})`, fmtPct(totalGrowth), `${fmt(first.total_spend)} → ${fmt(last.total_spend)}`, totalGrowth > 30 ? 'red' : 'green') +
-    stat('👥 Headcount Change', last.headcount.toLocaleString(), `from ${first.headcount.toLocaleString()} in ${first.year}`, 'blue') +
-    stat('💰 Cost/Employee Change', fmtPct(cpeGrowth), `${fmt(first.total_spend / first.headcount)} → ${fmt(last.total_spend / last.headcount)}`, 'amber');
+    stat(`Total Growth (${first.year}–${last.year})`, fmtPct(totalGrowth), `${fmt(first.total_spend)} → ${fmt(last.total_spend)}`, totalGrowth > 30 ? 'red' : 'green') +
+    stat('Headcount Change', last.headcount.toLocaleString(), `from ${first.headcount.toLocaleString()} in ${first.year}`, 'blue') +
+    stat('Cost/Employee Change', fmtPct(cpeGrowth), `${fmt(first.total_spend / first.headcount)} → ${fmt(last.total_spend / last.headcount)}`, 'amber');
 
   // Stacked area
   mkChart('ch-trend-spend', {
@@ -1099,9 +1239,9 @@ function renderEarners(data, year) {
   const above300k = earners.filter(e => e.total_comp > 300000).length;
 
   $('earn-stats').innerHTML =
-    stat('👑 Highest Paid', fmt(earners[0]?.total_comp || 0), `${earners[0]?.name || ''} · ${earners[0]?.dept || ''}`, 'green') +
-    stat('💎 Above $200K', above200k.toString(), `in top ${earners.length} earners`, 'amber') +
-    stat('🔥 Above $300K', above300k.toString(), 'in top earners list', 'red');
+    stat('Highest Paid', fmt(earners[0]?.total_comp || 0), `${earners[0]?.name || ''} · ${earners[0]?.dept || ''}`, 'green') +
+    stat('Above $200K', above200k.toString(), `in top ${earners.length} earners`, 'amber') +
+    stat('Above $300K', above300k.toString(), 'in top earners list', 'red');
 
   // Histogram
   const hist = data.comp_hist.filter(h => h.year === year);
@@ -1128,6 +1268,7 @@ function renderEarners(data, year) {
     <td style="color:${e.overtime > e.base_pay ? 'var(--danger)' : 'inherit'}">${fmt(e.overtime)}</td>
     <td>${fmt(e.total_benefits)}</td>
   </tr>`).join('');
+  applyShowMore('earn-table', 10);
 }
 
 /* ── Wire up select listeners ─────────────────────────────────────────── */
@@ -1176,6 +1317,7 @@ async function init() {
 
     wireSelects(data);
     renderAll();
+    activateTab(location.hash.slice(1) || 'overview', false);
   } catch (err) {
     $('loading').style.display = 'none';
     const banner = $('error-banner');
@@ -1532,7 +1674,7 @@ function closeCompare() {
 }
 
 /* ── Regional Comparison ───────────────────────────────────────────── */
-const REG_COLORS = ['#16a34a', '#2563eb', '#d97706', '#dc2626', '#7c3aed', '#06b6d4'];
+const REG_COLORS = ['#15803d', '#1d4ed8', '#b45309', '#c2321f', '#6d28d9', '#0e7490'];
 
 async function loadCitiesData() {
   try {
@@ -1564,10 +1706,10 @@ function renderRegional(citiesData, year) {
   const maxPerCapCity = rows.find(r => r.per_capita === maxPerCap);
 
   $('reg-stats').innerHTML =
-    stat('🏙️ Cities Compared', String(rows.length), `${year} data from city open data portals`, 'green') +
-    stat('💵 Highest Avg Comp', fmt(maxAvg), maxAvgCity ? maxAvgCity.name : '', 'blue') +
-    stat('🏘️ Highest Per Capita', '$' + maxPerCap.toLocaleString(), maxPerCapCity ? maxPerCapCity.name : '', 'amber') +
-    (sjRow ? stat('📊 San Jose', fmt(sjRow.total_cost), `${sjRow.headcount.toLocaleString()} employees`, 'green') : '');
+    stat('Cities Compared', String(rows.length), `${year} data from city open data portals`, 'green') +
+    stat('Highest Avg Comp', fmt(maxAvg), maxAvgCity ? maxAvgCity.name : '', 'blue') +
+    stat('Highest Per Capita', '$' + maxPerCap.toLocaleString(), maxPerCapCity ? maxPerCapCity.name : '', 'amber') +
+    (sjRow ? stat('San Jose', fmt(sjRow.total_cost), `${sjRow.headcount.toLocaleString()} employees`, 'green') : '');
 
   $('reg-tbl-sub').textContent = `${year} — Source: city open data portals`;
 
@@ -1683,15 +1825,20 @@ async function initRegional() {
   $('reg-content').style.display = 'block';
 
   // Determine available years
-  const allYears = [...new Set(Object.values(citiesData.cities).flatMap(c => c.yearly.map(y => y.year)))].sort();
-  const latestYr = allYears[allYears.length - 1];
-  populateYearSelects(allYears, ['reg-yr-select'], latestYr);
+  const cityList = Object.values(citiesData.cities);
+  const allYears = [...new Set(cityList.flatMap(c => c.yearly.map(y => y.year)))].sort();
+  const countFor = y => cityList.filter(c => c.yearly.some(r => r.year === y)).length;
+  // Open on the most recent year where there is actually something to compare.
+  const comparable = allYears.filter(y => countFor(y) >= Math.min(2, cityList.length));
+  const defaultYr = (comparable.length ? comparable : allYears)[(comparable.length ? comparable : allYears).length - 1];
+  populateYearSelects(allYears, ['reg-yr-select'], defaultYr);
+  $('reg-controls').hidden = false;
 
   $('reg-yr-select').addEventListener('change', () => {
     renderRegional(citiesData, +$('reg-yr-select').value);
   });
 
-  renderRegional(citiesData, latestYr);
+  renderRegional(citiesData, defaultYr);
 }
 
 init();
