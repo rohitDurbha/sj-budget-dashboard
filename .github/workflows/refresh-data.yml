@@ -26,8 +26,7 @@ jobs:
         run: python scripts/build_data.py --fail-on-empty
 
       - name: Build regional comparison data
-        continue-on-error: true
-        run: python scripts/fetch_sco.py
+        run: python scripts/build_cities.py
 
       - name: Commit if changed
         run: |

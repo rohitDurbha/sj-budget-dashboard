@@ -8,7 +8,7 @@ The site deploys from `docs/` through GitHub Actions. San José data refreshes e
 
 ## Bugs found on the live site
 
-- The Regional Comparison tab is built but shows "data not yet available" for every neighboring city. The State Controller download at publicpay.ca.gov returns an HTML page in place of the ZIP file when a script requests it, so `docs/data/cities.json` has never been filled. Fixing this, or replacing it with city-level official sources, is the first city expansion task.
+None currently open. The Regional Comparison tab was empty because publicpay.ca.gov blocks scripted downloads; it was replaced with a city-level data pipeline that fetches from each city's own open data portal.
 
 ## Completed work
 
@@ -20,7 +20,8 @@ The site deploys from `docs/` through GitHub Actions. San José data refreshes e
 6. Department comparison mode that places two departments side by side.
 7. Department search filter and CSV export for departments and top earners.
 8. Benefits breakdown (medical, retirement and other) in the trends view and in each department drill-down.
-9. Regional Comparison tab and `scripts/fetch_sco.py`, which are ready but still waiting on data as described above.
+9. Regional Comparison tab with city-level data pipeline (`scripts/build_cities.py` and `scripts/cities/`), replacing the blocked State Controller approach.
+10. San Francisco added to Regional Comparison (2018-2025) using data.sf.gov Socrata API, with Census ACS population for per-capita figures. Cross-checked 2023 totals at 0% gap against the portal's own aggregation.
 
 ## City expansion plan
 
@@ -52,7 +53,7 @@ The queue mixes California cities with large cities in other states, so the comp
 
 | Order | City | Official source | Status |
 |---|---|---|---|
-| 1 | San Francisco, CA | [data.sfgov.org Employee Compensation (88g8-5mnd)](https://data.sfgov.org/d/88g8-5mnd), fiscal and calendar years since 2013 | Dataset confirmed, ready to ingest |
+| ~~1~~ | ~~San Francisco, CA~~ | ~~data.sfgov.org Employee Compensation (88g8-5mnd)~~ | **Done** — added 2026-12-26 |
 | 2 | New York, NY | [Citywide Payroll Data (k397-673e)](https://data.cityofnewyork.us/d/k397-673e), fiscal years, with base pay, overtime and other pay per employee | Dataset confirmed, ready to ingest |
 | 3 | Boston, MA | [Employee Earnings Report](https://data.boston.gov/dataset/employee-earnings-report), one CSV per calendar year from 2011 | Dataset confirmed, ready to ingest |
 | 4 | Philadelphia, PA | [City Employee Earnings](https://opendataphilly.org/datasets/city-employee-earnings) through the city's Carto SQL API, 2019 on, updated each quarter | Dataset confirmed, ready to ingest |
@@ -99,6 +100,7 @@ Every refresh should fail loudly, without overwriting good data, when a city's y
 | US Census Bureau ACS 1-Year Estimates | https://data.census.gov/table/ACSDP1Y2023.DP05 | Public |
 | San José OpenGov Budget Transparency | https://sanjoseca.opengov.com/transparency | Public |
 | San José Budget Documents (PDF) | https://www.sanjoseca.gov/your-government/departments-offices/office-of-the-city-manager/budget/budget-documents | Public |
+| San Francisco Employee Compensation (2018-2025) | https://data.sf.gov/City-Management-and-Ethics/Employee-Compensation/88g8-5mnd | Public |
 | California State Controller Government Compensation | https://publicpay.ca.gov | Public |
 
 New city sources are added to this table and to the README in the same commit that adds the city.

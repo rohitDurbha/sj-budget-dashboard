@@ -496,7 +496,7 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
     <!-- ── Regional Comparison ──────────────────────────────────────── -->
     <section class="section" id="sec-regional">
       <div class="sec-title">Regional Compensation Comparison</div>
-      <div class="sec-sub" id="reg-sub">Comparing San Jose with neighboring Silicon Valley cities using State Controller data</div>
+      <div class="sec-sub" id="reg-sub">Comparing San Jose employee compensation with other major cities using official open data</div>
 
       <div id="reg-loading" style="text-align:center;padding:40px;color:var(--text3)">
         Loading regional data…
@@ -595,12 +595,12 @@ select:focus,input[type=range]:focus{outline:2px solid var(--accent);outline-off
         <div class="source-item">
           <div class="source-cat">👥 Population Estimates</div>
           <a href="https://data.census.gov/table/ACSDP1Y2023.DP05" target="_blank">US Census Bureau — ACS 1-Year Estimates</a>
-          <div class="source-note">San Jose city population 2018–2023 · Used for per-capita calculations</div>
+          <div class="source-note">City population estimates 2018–2023 · Used for per-capita calculations</div>
         </div>
         <div class="source-item">
-          <div class="source-cat">🏛️ State Controller</div>
-          <a href="https://publicpay.ca.gov/Reports/Cities/Cities.aspx" target="_blank">publicpay.ca.gov — Government Compensation in California</a>
-          <div class="source-note">Statewide city employee compensation 2018–2024 · Used for regional comparison</div>
+          <div class="source-cat">🌉 San Francisco Compensation</div>
+          <a href="https://data.sfgov.org/d/88g8-5mnd" target="_blank">data.sfgov.org — Employee Compensation</a>
+          <div class="source-note">2013–2025 · Socrata API · PDDL licensed · Used for regional comparison</div>
         </div>
       </div>
       <div class="source-footer">All data: CC0 Licensed · Static dashboard — data refreshed weekly · <a href="https://data.sanjoseca.gov/dataset" target="_blank">Browse all 170 datasets →</a></div>
@@ -1564,12 +1564,12 @@ function renderRegional(citiesData, year) {
   const maxPerCapCity = rows.find(r => r.per_capita === maxPerCap);
 
   $('reg-stats').innerHTML =
-    stat('🏙️ Cities Compared', String(rows.length), `${year} data from State Controller`, 'green') +
+    stat('🏙️ Cities Compared', String(rows.length), `${year} data from city open data portals`, 'green') +
     stat('💵 Highest Avg Comp', fmt(maxAvg), maxAvgCity ? maxAvgCity.name : '', 'blue') +
     stat('🏘️ Highest Per Capita', '$' + maxPerCap.toLocaleString(), maxPerCapCity ? maxPerCapCity.name : '', 'amber') +
     (sjRow ? stat('📊 San Jose', fmt(sjRow.total_cost), `${sjRow.headcount.toLocaleString()} employees`, 'green') : '');
 
-  $('reg-tbl-sub').textContent = `${year} — Source: California State Controller publicpay.ca.gov`;
+  $('reg-tbl-sub').textContent = `${year} — Source: city open data portals`;
 
   // Total spending bar chart
   mkChart('ch-reg-spend', {
