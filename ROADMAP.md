@@ -22,6 +22,7 @@ None currently open. The Regional Comparison tab was empty because publicpay.ca.
 8. Benefits breakdown (medical, retirement and other) in the trends view and in each department drill-down.
 9. Regional Comparison tab with city-level data pipeline (`scripts/build_cities.py` and `scripts/cities/`), replacing the blocked State Controller approach.
 10. San Francisco added to Regional Comparison (2018-2025) using data.sf.gov Socrata API, with Census ACS population for per-capita figures. Cross-checked 2023 totals at 0% gap against the portal's own aggregation.
+11. New York City added to Regional Comparison (FY 2018-2025) using Citywide Payroll Data via Socrata API. Education agencies excluded for fair comparison with cities where schools are run by separate districts. FY 2023 headcount of 282,143 reconciled against NYS Comptroller report (281,917, gap 0.1%). Benefits not available in dataset so total compensation reflects cash only.
 
 ## City expansion plan
 
@@ -54,7 +55,7 @@ The queue mixes California cities with large cities in other states, so the comp
 | Order | City | Official source | Status |
 |---|---|---|---|
 | ~~1~~ | ~~San Francisco, CA~~ | ~~data.sfgov.org Employee Compensation (88g8-5mnd)~~ | **Done** — added 2026-12-26 |
-| 2 | New York, NY | [Citywide Payroll Data (k397-673e)](https://data.cityofnewyork.us/d/k397-673e), fiscal years, with base pay, overtime and other pay per employee | Dataset confirmed, ready to ingest |
+| ~~2~~ | ~~New York, NY~~ | ~~Citywide Payroll Data (k397-673e)~~ | **Done** — added 2026-12-30, FY 2018-2025, education agencies excluded |
 | 3 | Boston, MA | [Employee Earnings Report](https://data.boston.gov/dataset/employee-earnings-report), one CSV per calendar year from 2011 | Dataset confirmed, ready to ingest |
 | 4 | Philadelphia, PA | [City Employee Earnings](https://opendataphilly.org/datasets/city-employee-earnings) through the city's Carto SQL API, 2019 on, updated each quarter | Dataset confirmed, ready to ingest |
 | 5 | Los Angeles, CA | [controllerdata.lacity.org](https://controllerdata.lacity.org) payroll datasets from the City Controller | Portal confirmed, dataset ID to pin down |
@@ -101,6 +102,7 @@ Every refresh should fail loudly, without overwriting good data, when a city's y
 | San José OpenGov Budget Transparency | https://sanjoseca.opengov.com/transparency | Public |
 | San José Budget Documents (PDF) | https://www.sanjoseca.gov/your-government/departments-offices/office-of-the-city-manager/budget/budget-documents | Public |
 | San Francisco Employee Compensation (2018-2025) | https://data.sf.gov/City-Management-and-Ethics/Employee-Compensation/88g8-5mnd | Public |
+| NYC Citywide Payroll Data, FY 2018-2025 (education excluded) | https://data.cityofnewyork.us/City-Government/Citywide-Payroll-Data-Fiscal-Year-/k397-673e | Public |
 | California State Controller Government Compensation | https://publicpay.ca.gov | Public |
 
 New city sources are added to this table and to the README in the same commit that adds the city.

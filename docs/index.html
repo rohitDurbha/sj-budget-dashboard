@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Civic Pay — Municipal Compensation Dashboard</title>
-<meta name="description" content="Interactive analysis of municipal employee compensation across US cities, built on official city open data. Currently covering San José and San Francisco.">
+<meta name="description" content="Interactive analysis of municipal employee compensation across US cities, built on official city open data. Currently covering San José, San Francisco and New York City.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -607,7 +607,7 @@ tr.is-hidden{display:none}
         <div class="charts">
           <div class="chart-card">
             <div class="chart-title">Total Compensation Spending</div>
-            <div class="chart-sub">Total wages + benefits by city</div>
+            <div class="chart-sub">Total compensation by city</div>
             <div class="chart-wrap"><canvas id="ch-reg-spend"></canvas></div>
           </div>
           <div class="chart-card">
@@ -692,6 +692,11 @@ tr.is-hidden{display:none}
           <div class="source-cat">San Francisco compensation</div>
           <a href="https://data.sf.gov/City-Management-and-Ethics/Employee-Compensation/88g8-5mnd" target="_blank">data.sf.gov — Employee Compensation</a>
           <div class="source-note">2018–2025 · Socrata API · Used for the city comparison</div>
+        </div>
+        <div class="source-item">
+          <div class="source-cat">New York City payroll</div>
+          <a href="https://data.cityofnewyork.us/City-Government/Citywide-Payroll-Data-Fiscal-Year-/k397-673e" target="_blank">data.cityofnewyork.us — Citywide Payroll Data</a>
+          <div class="source-note">FY 2018–2025 · Socrata API · Excludes Dept of Education for fair comparison</div>
         </div>
       </div>
       <div class="source-footer">All data: CC0 Licensed · Static dashboard — data refreshed weekly · <a href="https://data.sanjoseca.gov/dataset" target="_blank">Browse all 170 datasets →</a></div>

@@ -99,6 +99,12 @@ def main():
     except ImportError as e:
         print("  WARNING: Could not import san_francisco: {}".format(e))
 
+    try:
+        from cities.new_york import fetch_city_data as fetch_nyc
+        city_modules.append(("New York", fetch_nyc))
+    except ImportError as e:
+        print("  WARNING: Could not import new_york: {}".format(e))
+
     for name, fetcher in city_modules:
         try:
             print("Loading {} ...".format(name))
